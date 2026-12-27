@@ -20,7 +20,8 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--func);outline-offs
 .bar div{max-width:1080px;margin:0 auto;padding:13px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
 .mark{font:700 19px var(--mono);letter-spacing:.5px;color:var(--text);text-decoration:none}
 .mark i{font-style:normal;color:var(--accent)}
-.bar nav{display:flex;gap:20px;font:14px var(--mono)}
+.bar nav{display:flex;flex-wrap:wrap;gap:6px 20px;font:14px var(--mono)}
+@media (max-width:560px){.bar div{flex-direction:column;align-items:flex-start;gap:8px} .bar nav{gap:6px 16px}}
 .bar nav a{color:var(--text-dim);text-decoration:none;padding-bottom:2px}
 .bar nav a:hover,.bar nav a.here{color:var(--text);border-bottom:2px solid var(--accent)}
 main{max-width:1080px;margin:0 auto;padding:0 24px 80px}
