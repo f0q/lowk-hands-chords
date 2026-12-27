@@ -64,7 +64,7 @@ body.bare #view{width:100%;height:100%;aspect-ratio:auto;border:0}
 <body>
 <div id="wrap">
   <div id="view"><canvas id="cv"></canvas><video id="vid" playsinline muted></video>
-    <div id="try"><button id="snd" type="button">Sound on</button><select id="preset" title="Sound" aria-label="Sound"><option value="pad">Pad</option><option value="strings">Strings</option><option value="warm">Warm</option><option value="choir">Choir</option><option value="keys">Keys</option><option value="epiano">E-piano</option><option value="organ">Organ</option><option value="pluck">Pluck</option><option value="harp">Harp</option><option value="bells">Bells</option><option value="brass">Brass</option><option value="chip">Chip</option></select><button id="usecam" class="go" type="button">Use my camera</button></div></div>
+    <div id="try"><select id="preset" title="Sound" aria-label="Sound"><option value="pad">Pad</option><option value="strings">Strings</option><option value="warm">Warm</option><option value="choir">Choir</option><option value="keys">Keys</option><option value="epiano">E-piano</option><option value="organ">Organ</option><option value="pluck">Pluck</option><option value="harp">Harp</option><option value="bells">Bells</option><option value="brass">Brass</option><option value="chip">Chip</option></select><button id="usecam" class="go" type="button">Use my camera</button></div></div>
   <div id="side">
     <div id="chord" class="off">--</div>
     <div id="info"><span id="roman"></span><span id="notes"></span></div>
@@ -501,7 +501,9 @@ async function main(){
   if (!inMax){
     document.body.classList.add('web'); if (BARE) document.body.classList.add('bare');
     fit(); video.addEventListener('resize', frame);
-    $('snd').addEventListener('click', () => sound(!(actx && actx.state === 'running')));
+    // no sound button: the first click, tap or key anywhere on the page starts the sound (browsers need that gesture)
+    const wake = () => { sound(true); removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); };
+    addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
     $('preset').addEventListener('change', () => { if (lp) lp.frequency.value = Math.min(12000, preset().cut*bright); voices.forEach((_, p) => synthNote(p, 0)); held.forEach(p => synthNote(p, 90)); });
     $('usecam').addEventListener('click', () => { sound(true); camera(!camOn); });
     // the page this one is embedded in calls these straight from its own buttons, so the browser counts the click
@@ -516,7 +518,7 @@ async function main(){
 }
 
 // ---- browser only: sound switch, camera on and off ----
-function sndTell(){ const on = !!(actx && actx.state === 'running'); $('snd').textContent = on ? 'Sound off' : 'Sound on'; tell({ hc:'sound', on }); }
+function sndTell(){ const on = !!(actx && actx.state === 'running'); tell({ hc:'sound', on }); }
 function sound(on){
   if (on){
     if (actx && actx.state === 'running'){ sndTell(); return; }

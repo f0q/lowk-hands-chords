@@ -198,7 +198,7 @@ ol.steps{{margin:0;padding-left:22px}} ol.steps li{{margin-bottom:8px;max-width:
 <div class="t"><span>Hand Chords</span><span>running in your browser</span></div>
 <iframe src="demo.html?demo" allow="camera" title="Hand Chords running in the browser. Drawn hands play C, G, A minor and F. Press Use my camera to play it yourself."></iframe>
 </div>
-<p class="cap"><span>Drawn hands are playing C, G, Am, F. Press <b>Sound on</b> to hear them, and pick one of twelve sounds next to it.</span><span>Press <b>Use my camera</b> to play it yourself. The picture stays on your computer.</span></p>
+<p class="cap"><span>Drawn hands are playing C, G, Am, F. Click the picture to hear them, and pick one of twelve sounds above it.</span><span>Press <b>Use my camera</b> to play it yourself. The picture stays on your computer.</span></p>
 
 <div class="halves">
 <div class="half l">
@@ -751,6 +751,7 @@ button.btn:disabled{opacity:.45;cursor:default}
 .ctl{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin:22px auto 0}
 .ctl select{font:700 14px var(--mono);min-height:44px;padding:8px 8px;background:var(--surface-2);color:var(--text);border:2px solid var(--line-dim);border-radius:0;min-width:0;max-width:100%}
 .ctl select:focus-visible{outline:2px solid var(--func);outline-offset:3px}
+@media (hover:hover) and (pointer:fine){ .ctl{gap:8px;margin-top:16px} .ctl .btn{min-height:32px;font-size:13px;padding:5px 12px;border-width:1px} .ctl .btn.go{box-shadow:3px 3px 0 var(--accent-sh)} .ctl select{min-height:32px;font-size:13px;padding:4px 6px;border-width:1px} }
 .btn[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
 .modes,.speed{display:flex;align-items:center;gap:0}
 .modes .btn+.btn{margin-left:-2px}
@@ -886,7 +887,6 @@ function show(){
   $('cambtn').classList.toggle('go', !live());
   $('cambtn').textContent = cam === 'on' ? 'Camera off' : cam === 'starting' ? 'Starting…' : 'Use my camera';
   $('cambtn').disabled = cam === 'starting';
-  $('snd').textContent = sndOn ? 'Sound: on' : 'Sound: off'; $('snd').setAttribute('aria-pressed', sndOn);
   $('bpm').textContent = Math.round(rate * 100) + '% · ' + Math.round(song.bpm * rate) + ' bpm';
   $('hint').textContent = !live() ? 'Drawn hands show how the song goes. Use your camera to play it yourself.'
     : mode === 'wait' ? 'Copy the pink shape with your left hand, then raise a finger of your right hand. The words wait for you.'
@@ -1022,7 +1022,6 @@ const go = () => { if (running || (live() && mode === 'wait')) rewind(); else pl
 $('go').addEventListener('click', go); $('go2').addEventListener('click', go);
 $('cambtn').addEventListener('click', () => camera(cam !== 'on'));
 $('camsel').addEventListener('change', () => { const h = api(); if (h) h.cam($('camsel').value); });
-$('snd').addEventListener('click', () => { sound = !sndOn; soundSet(sound); keep(); });
 $('preset').addEventListener('change', () => { const h = api(); if (h) h.preset($('preset').value); keep(); });
 $('mwait').addEventListener('click', () => { setMode('wait'); keep(); });
 $('mtime').addEventListener('click', () => { setMode('time'); keep(); });
@@ -1039,7 +1038,6 @@ document.addEventListener('keydown', e => {
 
 if (store.mode === 'time') mode = 'time';
 if (store.rate >= 0.5 && store.rate <= 1.2) rate = store.rate;
-if (store.sound === false) sound = false;
 const asked = new URLSearchParams(location.search).get('song');
 let first = SONGS.findIndex(s => s.slug === asked);
 if (first < 0) first = Math.max(0, SONGS.findIndex(s => s.slug === store.song));
@@ -1098,7 +1096,6 @@ def play():
 <select id="camsel" aria-label="Camera" hidden></select>
 <div class="modes" role="group" aria-label="How the song moves on"><button class="btn" id="mwait" type="button" aria-pressed="true">Wait for me</button><button class="btn" id="mtime" type="button" aria-pressed="false">In time</button></div>
 <div class="speed" role="group" aria-label="Speed"><button class="btn" id="slow" type="button" aria-label="Slower">-</button><output id="bpm"></output><button class="btn" id="fast" type="button" aria-label="Faster">+</button></div>
-<button class="btn" id="snd" type="button" aria-pressed="false">Sound: off</button>
 <select id="preset" aria-label="Sound"><option value="pad">Pad</option></select>
 </div>
 <p id="hint"></p>
