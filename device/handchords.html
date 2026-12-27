@@ -233,7 +233,13 @@ function draw(L, R, c){
   if (Math.abs(cv.clientWidth*dpr - cv.width) > 2 || Math.abs(cv.clientHeight*dpr - cv.height) > 2) fit();
   const W = cv.width, H = cv.height, s = W/(isFloat ? 420 : 225);
   if (video.readyState >= 2){ ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, 0, 0, W, H); ctx.restore(); }
-  else { ctx.fillStyle = '#060926'; ctx.fillRect(0, 0, W, H); }
+  else {
+    ctx.fillStyle = '#060926'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(44,54,128,.55)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = W/16; x < W; x += W/16){ ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = H/12; y < H; y += H/12){ ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+  }
   ctx.fillStyle = 'rgba(7,11,46,.18)'; ctx.fillRect(0, 0, W, H);
 
   ctx.strokeStyle = C.line; ctx.globalAlpha = .55; ctx.setLineDash([4*s,4*s]); ctx.lineWidth = 1;
@@ -334,15 +340,30 @@ function load(){
   if (prefs.cc === false) $('ccOn').checked = false;
 }
 
+// Demo mode (?demo): two drawn hands play I - V - vi - IV, no camera. ?demo&step=N holds one shape.
+function demoHand(cx, cy, u, f, side){
+  const k = side === 'L' ? 1 : -1, X = ox => cx + k*ox*u*0.75, Y = oy => cy + oy*u;
+  const pts = [[0,0]];
+  const th = f.T ? [[.28,-.12],[.45,-.30],[.66,-.42],[.84,-.52]] : [[.28,-.12],[.45,-.30],[.38,-.42],[.22,-.46]];
+  th.forEach(p => pts.push(p));
+  [['I',.30,-.58,.55],['M',.08,-.64,.60],['R',-.14,-.62,.55],['P',-.36,-.55,.42]].forEach(([n,mx,my,len]) => {
+    pts.push([mx,my]);
+    if (f[n]) [.45,.75,1].forEach(t => pts.push([mx + mx*.12*t, my - len*t]));
+    else [[0,-.12],[0,-.02],[0,.08]].forEach(o => pts.push([mx+o[0], my+o[1]]));
+  });
+  return pts.map(p => ({ x: 1 - X(p[0]), y: Y(p[1]) }));   // raw camera coordinates are unmirrored
+}
 function demo(){
-  const open = [[.5,.9],[.42,.85],[.36,.78],[.30,.72],[.25,.66],[.44,.65],[.43,.52],[.43,.44],[.43,.37],[.50,.63],[.50,.50],[.50,.41],[.50,.33],[.55,.65],[.56,.53],[.56,.45],[.56,.38],[.60,.68],[.62,.59],[.63,.53],[.64,.47]];
-  const curl = (pts, fingers) => pts.map((p,i) => { const f = Math.floor((i-1)/4); return (i > 4 && !fingers.includes(f) && (i-1)%4 >= 2) ? [pts[i-((i-1)%4)+1][0], pts[i-((i-1)%4)+1][1]+.03] : p; });
-  const place = (pts, dx, dy, k) => pts.map(p => ({ x:.5+(p[0]-.5)*k+dx, y:.5+(p[1]-.5)*k+dy }));
-  const tuck = pts => pts.map((p,i) => (i === 3 || i === 4) ? [.45,.74] : p);
+  const F = s => ({ T:+s.includes('T'), I:+s.includes('I'), M:+s.includes('M'), R:+s.includes('R'), P:+s.includes('P') });
+  const LEFT = ['I','TIMRP','TP','IMRP'], RIGHT = ['I','IMR'];
+  const hold = /[?&]step=(\d+)/.exec(location.search);
   let n = 0;
   setInterval(() => {
-    n++; const lf = [[1],[1,2],[1,2,3],[1,2,3,4]][Math.floor(n/40)%4], rf = [[1,2,3],[1],[1,2]][Math.floor(n/60)%3];
-    const L = place(tuck(curl(open, lf)), .27, .12, .8), R = place(tuck(curl(open, rf)), -.27, .1-.15*Math.sin(n/25), .8);
+    n++;
+    const step = hold ? +hold[1] : Math.floor(n/48);
+    const bob = hold ? .5 : .5 + .5*Math.sin(n/20);
+    const L = demoHand(.26, .80, .36, F(LEFT[step % 4]), 'L');
+    const R = demoHand(.74, .86 - .26*bob, .36, F(RIGHT[Math.floor(step/4) % 2]), 'R');
     process([L, R], performance.now());
   }, 33);
 }

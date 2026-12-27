@@ -2,7 +2,7 @@
 
 A Max for Live MIDI device that turns hand gestures in front of your camera into MIDI chords for any instrument in Ableton Live. You see yourself in the device, your left hand picks the chord, and your right hand plays it.
 
-Website: https://hchords.lowk.cc · Tutorial: [online](https://hchords.lowk.cc/tutorial.html) or [docs/tutorial.pdf](docs/tutorial.pdf)
+Website: https://hchords.lowk.cc · Tutorial: [online](https://hchords.lowk.cc/tutorial.html) or [docs/tutorial.pdf](docs/tutorial.pdf) · Live demo on the website
 
 **Status: early preview (v0.3).** Runs in Live 11.3.43 on macOS (camera, tracking and chords confirmed). The floating window and Windows are not yet confirmed.
 
@@ -51,10 +51,10 @@ camera -> jweb page (MediaPipe Hand Landmarker, in-browser) -> gesture logic -> 
 
 ```
 python3 device/build_amxd.py          # writes device/Hand Chords.amxd
-python3 docs/make_docs.py             # writes docs/tutorial.html and site/index.html
+python3 docs/make_docs.py             # writes site/index.html, site/tutorial.html, site/demo.html, docs/tutorial.print.html
 ```
 
-The tutorial PDF is printed from `docs/tutorial.html` with headless Chrome.
+The tutorial PDF is printed from `docs/tutorial.print.html` with headless Chrome. `site/demo.html` is a copy of the device page; with `?demo` it plays drawn hands.
 
 ## Known issues
 
