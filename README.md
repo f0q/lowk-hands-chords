@@ -4,7 +4,7 @@
 
 A Max for Live MIDI device that turns hand gestures in front of your camera into MIDI chords for any instrument in Ableton Live. You see yourself in the device, your left hand picks the chord, and your right hand plays it.
 
-Website with a playable demo: https://hchords.lowk.cc · [Karaoke](https://hchords.lowk.cc/play.html) · [Tutorial](https://hchords.lowk.cc/tutorial.html) ([PDF](docs/tutorial.pdf)) · [Songbook](https://hchords.lowk.cc/songs.html) ([PDF](docs/songbook.pdf))
+Website with a playable demo: https://hchords.lowk.cc · [Karaoke](https://hchords.lowk.cc/play.html) · [Tutorial](https://hchords.lowk.cc/tutorial.html) · [Songbook](https://hchords.lowk.cc/songs.html) ([PDF](docs/songbook.pdf))
 
 **Status: early preview (v0.5).** For macOS and Windows.
 

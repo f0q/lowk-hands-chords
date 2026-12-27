@@ -228,7 +228,7 @@ ol.steps{{margin:0;padding-left:22px}} ol.steps li{{margin-bottom:8px;max-width:
 <li>Drag <b>Hand Chords</b> onto a MIDI track and put an instrument after it.</li>
 <li>Press <b>Start</b>, or <b>Float</b> for a window that stays on top, and allow the camera.</li>
 </ol>
-<p class="dim" style="margin-top:12px">The <a href="tutorial.html">tutorial</a> has every gesture, a first exercise and fixes for common problems. The <a href="songs.html">songbook</a> has ten songs written out for both hands, each in a simple and a fuller version. PDF copies of both are in the download. To sing while you play, <a href="play.html">Karaoke</a> puts the words and the hand shapes over your camera picture and follows your hands.</p>
+<p class="dim" style="margin-top:12px">The <a href="tutorial.html">tutorial</a> has every gesture, a first exercise and fixes for common problems. The <a href="songs.html">songbook</a> has ten songs written out for both hands, each in a simple and a fuller version. A PDF of the songbook is in the download. To sing while you play, <a href="play.html">Karaoke</a> puts the words and the hand shapes over your camera picture and follows your hands.</p>
 </div>
 <div>
 <h2>You need</h2>
