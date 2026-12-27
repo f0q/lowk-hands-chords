@@ -35,14 +35,23 @@ body.float #wrap{flex-direction:column}
 body.float #view{height:auto;width:100%;border-right:0;border-bottom:1px solid var(--line-faint)}
 body.float #side{flex-direction:row;align-items:center;gap:4px;padding:0 6px}
 body.float #chord,body.float #info,body.float #status{display:none}
+body.float #status.show{display:block;position:fixed;left:8px;top:30px;max-width:70%;flex:none;font-size:11px;padding:4px 7px;background:rgba(7,11,46,.9);border:1px solid var(--line-dim);color:var(--text)}
+body.float #status.show.err{border-color:var(--warn);color:var(--warn)}
 body.float #rowA{flex:1.7}
 body.float #rowB{flex:1.25}
 body.float #rowC{flex:1}
+#try{position:absolute;top:5px;left:50%;transform:translateX(-50%);display:none;gap:6px;white-space:nowrap}
+#try.on{display:flex}
+#try button{font:700 11px ui-monospace,"SF Mono",Menlo,Consolas,monospace;padding:5px 10px;border:2px solid var(--line-dim);border-radius:0;background:var(--surface-2);color:var(--text);cursor:pointer}
+#try button:hover{border-color:var(--line)}
+#try button.go{background:var(--accent);border-color:var(--accent);color:#1c0618}
+#try button:focus-visible{outline:2px solid var(--func);outline-offset:2px}
 </style>
 </head>
 <body>
 <div id="wrap">
-  <div id="view"><canvas id="cv"></canvas><video id="vid" playsinline muted></video></div>
+  <div id="view"><canvas id="cv"></canvas><video id="vid" playsinline muted></video>
+    <div id="try"><button id="snd" type="button">Sound on</button><button id="usecam" class="go" type="button">Use my camera</button></div></div>
   <div id="side">
     <div id="chord" class="off">--</div>
     <div id="info"><span id="roman"></span><span id="notes"></span></div>
@@ -64,7 +73,7 @@ body.float #rowC{flex:1}
 /* Hand Chords: camera hand tracking to MIDI chords.
    Left half of the picture: chord hand. Right half: playing hand.
    Inside Max for Live it talks to the device through window.max;
-   in a normal browser it falls back to Web MIDI (first output port).
+   in a normal browser it plays a small built-in synth and also sends Web MIDI (first output port).
    Add ?demo to the address to run with two drawn hands and no camera. */
 
 /* ---- PURE-BEGIN (chord maths, no browser APIs) ---- */
@@ -146,18 +155,46 @@ const $ = id => document.getElementById(id);
 const video = $('vid'), cv = $('cv'), ctx = cv.getContext('2d');
 const inMax = !!(window.max && window.max.outlet);
 const DEMO = /[?&]demo/.test(location.search);
+const HOLD = /[?&]step=(\d+)/.exec(location.search);
+let demoTimer = 0;
 let midiOut = null, landmarker = null, stream = null, AR = 4/3, isFloat = false;
 let held = new Set(), curDeg = null, curFlip = false, cur = null;
 let cand = 'off', candT = 0, live = 'off', lastR = -1e9, level = 0.6;
 let lastCC11 = -1, lastCC74 = -1, lastVT = -1, frames = 0, fps = 0, fpsT = 0;
 let prefs = {};
 
-function status(t, err){ const s = $('status'); s.textContent = t; s.className = err ? 'err' : ''; }
+function status(t, err, show){ const s = $('status'); s.textContent = t; s.className = (err ? 'err ' : '') + (err || show ? 'show' : ''); }
 
+// Browser preview only (never inside Max): a small synth so the page can be heard without Live.
+let actx = null, master = null; const voices = new Map();
+function audioOn(){
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+  if (!actx){
+    actx = new AC(); master = actx.createGain(); master.gain.value = 0.5;
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 0.7;
+    master.connect(lp); lp.connect(actx.destination);
+  }
+  actx.resume(); return true;
+}
+function synthNote(p, v){
+  if (!actx || actx.state !== 'running') return;
+  const t = actx.currentTime, old = voices.get(p);
+  if (old){ old.g.gain.cancelScheduledValues(t); old.g.gain.setTargetAtTime(0, t, 0.08); old.o.forEach(o => o.stop(t+0.7)); voices.delete(p); }
+  if (!v) return;
+  const g = actx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(0.04 + 0.11*v/127, t, 0.02); g.connect(master);
+  const f = 440*Math.pow(2, (p-69)/12);
+  const o = ['triangle','sawtooth'].map((type,i) => {
+    const x = actx.createOscillator(), og = actx.createGain();
+    x.type = type; x.frequency.value = f; x.detune.value = i ? 6 : -4; og.gain.value = i ? 0.3 : 1;
+    x.connect(og); og.connect(g); x.start(t); return x;
+  });
+  voices.set(p, { g, o });
+}
 function sendNote(p, v){
   if (p < 0 || p > 127) return;
-  if (inMax) window.max.outlet('note', p, v);
-  else if (midiOut) midiOut.send([v ? 0x90 : 0x80, p, v]);
+  if (inMax){ window.max.outlet('note', p, v); return; }
+  if (midiOut) midiOut.send([v ? 0x90 : 0x80, p, v]);
+  synthNote(p, v);
 }
 function sendCC(num, val){
   if (inMax) window.max.outlet('cc', val, num);
@@ -215,7 +252,7 @@ function process(lms, now){
   frames++;
   if (now-fpsT > 1000){
     fps = Math.round(frames*1000/(now-fpsT)); frames = 0; fpsT = now;
-    status(fps + ' fps' + (inMax ? '' : (midiOut ? ' · MIDI: ' + midiOut.name : ' · no MIDI out')) +
+    status(fps + ' fps' + ((inMax || !midiOut) ? '' : ' · MIDI: ' + midiOut.name) +
       (curDeg === null ? ' · left hand: 1-5 fingers' : (!R ? ' · right hand: open fingers' : '')));
   }
 }
@@ -356,9 +393,9 @@ function demoHand(cx, cy, u, f, side){
 function demo(){
   const F = s => ({ T:+s.includes('T'), I:+s.includes('I'), M:+s.includes('M'), R:+s.includes('R'), P:+s.includes('P') });
   const LEFT = ['I','TIMRP','TP','IMRP'], RIGHT = ['I','IMR'];
-  const hold = /[?&]step=(\d+)/.exec(location.search);
+  const hold = HOLD;
   let n = 0;
-  setInterval(() => {
+  demoTimer = setInterval(() => {
     n++;
     const step = hold ? +hold[1] : Math.floor(n/48);
     const bob = hold ? .5 : .5 + .5*Math.sin(n/20);
@@ -376,16 +413,34 @@ async function main(){
   $('ccOn').addEventListener('change', save);
   $('cam').addEventListener('change', () => startCam($('cam').value).catch(e => status('Camera: ' + e.name + ' ' + e.message, true)));
   window.addEventListener('pagehide', allOff);
-  if (DEMO){ status('demo'); demo(); return; }
+  if (!inMax){
+    $('snd').addEventListener('click', () => {
+      const on = !(actx && actx.state === 'running');
+      if (on){ if (audioOn()) held.forEach(p => synthNote(p, 90)); } else { voices.forEach((_, p) => synthNote(p, 0)); actx.suspend(); }
+      $('snd').textContent = on ? 'Sound off' : 'Sound on';
+    });
+    $('usecam').addEventListener('click', () => {
+      if (audioOn()) $('snd').textContent = 'Sound off';
+      clearInterval(demoTimer); allOff(); curDeg = null; cur = null; $('chord').textContent = '--'; $('chord').className = 'off';
+      $('roman').textContent = ''; $('notes').textContent = '';
+      $('usecam').style.display = 'none';
+      startLive();
+    });
+  }
+  if (DEMO){ status('demo'); demo(); if (!inMax && !HOLD) $('try').className = 'on'; return; }
+  if (!inMax) $('try').className = 'on', $('usecam').style.display = 'none';
+  startLive();
+}
 
+async function startLive(){
   if (!inMax && navigator.requestMIDIAccess){
     try { const m = await navigator.requestMIDIAccess(); midiOut = m.outputs.values().next().value || null; } catch (e){}
   }
-  status('Starting camera…');
+  status('Starting camera…', false, true);
   try { await startCam(); }
   catch (e){ status('Camera blocked: ' + e.name + '. ' + e.message, true); return; }
 
-  status('Loading hand tracking…');
+  status('Loading hand tracking…', false, true);
   try {
     const mp = await import(MP + '/vision_bundle.mjs');
     const files = await mp.FilesetResolver.forVisionTasks(MP + '/wasm');

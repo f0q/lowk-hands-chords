@@ -9,9 +9,11 @@
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
-html{background:var(--bg)}
+html{background:var(--bg);scrollbar-color:var(--line-dim) var(--bg-d);scroll-behavior:smooth}
+::selection{background:var(--accent);color:var(--accent-ink)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 var(--sans)}
-a{color:var(--accent-2)}
+a{color:var(--accent-2);text-underline-offset:3px}
 a:focus-visible,summary:focus-visible{outline:2px solid var(--func);outline-offset:2px}
 .bar{background:var(--bg-d);border-bottom:1px solid var(--line-faint)}
 .bar div{max-width:1080px;margin:0 auto;padding:13px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
@@ -21,7 +23,7 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--func);outline-offs
 .bar nav a{color:var(--text-dim);text-decoration:none;padding-bottom:2px}
 .bar nav a:hover,.bar nav a.here{color:var(--text);border-bottom:2px solid var(--accent)}
 main{max-width:1080px;margin:0 auto;padding:0 24px 80px}
-h1,h2,h3{font-family:var(--mono);font-weight:700;margin:0}
+h1,h2,h3{font-family:var(--mono);font-weight:700;margin:0;text-wrap:balance}
 h1{font-size:clamp(32px,5.2vw,46px);letter-spacing:.6px;line-height:1.1}
 h2{font-size:21px;color:var(--accent-2);margin:64px 0 18px}
 h3{font-size:15px;margin-bottom:6px}
@@ -33,6 +35,7 @@ p{margin:0 0 14px}
 .btn:hover{border-color:var(--line)}
 .btn.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:4px 4px 0 var(--accent-sh)}
 .btn.go:hover{transform:translate(1px,1px);box-shadow:3px 3px 0 var(--accent-sh)}
+.btn:focus-visible{outline:2px solid var(--func);outline-offset:3px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:0;list-style:none}
 .chips li{font:13px var(--mono);color:var(--func);border:1px solid var(--func);padding:2px 8px}
 .hand{display:block;margin:0 auto}
@@ -54,7 +57,14 @@ td:first-child{font-family:var(--mono);font-size:14px;color:var(--text);white-sp
 td{color:#dfe4ff}
 footer{border-top:1px solid var(--line-faint);margin-top:72px;padding-top:20px;font-size:14px;color:var(--text-dim)}
 
-main{max-width:860px}
+main.doc{max-width:1080px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:56px;align-items:start}
+.rail{position:sticky;top:20px;padding-top:52px;font:13px/1.35 var(--mono)}
+.rail b{display:block;color:var(--text-dim);font-weight:400;margin-bottom:10px}
+.rail a{display:block;color:var(--text-dim);text-decoration:none;padding:5px 0 5px 12px;border-left:1px solid var(--line-faint)}
+.rail a:hover{color:var(--text)} .rail a.on{color:var(--text);border-left-color:var(--accent)}
+.col{min-width:0;max-width:720px} .col>p,.col>ul,.col>ol{max-width:68ch}
+h2.lh{color:var(--accent-2)} h2.rh{color:var(--func)}
+@media (max-width:860px){main.doc{grid-template-columns:1fr;gap:0} .rail{position:static;padding-top:26px;columns:2} .rail b{column-span:all}}
 .top{padding:44px 0 6px} .top p{font-size:19px;color:#dfe4ff;margin-top:12px;max-width:34em}
 h2{margin:52px 0 14px;padding-top:18px;border-top:1px solid var(--line-faint)}
 h2 small{font:400 13px var(--mono);color:var(--text-dim);margin-left:8px}
@@ -63,7 +73,7 @@ ol,ul{margin:0 0 14px;padding-left:22px} li{margin-bottom:6px}
 .split div{padding:14px 16px} .split div+div{border-left:1px dashed var(--line-dim)}
 .split b{display:block;font:700 13px var(--mono);margin-bottom:3px}
 .split .l b{color:var(--accent-2)} .split .r b{color:var(--func)}
-.note{border:1px solid var(--warn);border-left-width:5px;padding:12px 16px;margin:16px 0;color:#f3f5ff;background:var(--bg-d)}
+.note{border:1px solid var(--warn);padding:12px 16px;margin:16px 0;color:#f3f5ff;background:var(--bg-d);max-width:68ch}
 .note b{font-family:var(--mono);color:var(--warn)}
 .ex{grid-template-columns:repeat(4,minmax(0,1fr));max-width:520px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
@@ -74,7 +84,7 @@ ol,ul{margin:0 0 14px;padding-left:22px} li{margin-bottom:6px}
   :root{--bg:#fff;--bg-d:#f1f2fa;--surface:#f6f7fd;--surface-2:#eceefb;--inset:#060926;--line:#1a2374;--line-dim:#7d8bd6;--line-faint:#c9cff0;
     --text:#0d1140;--text-dim:#4a5296;--accent:#d11a8a;--accent-2:#c0177e;--func:#3f7a00;--warn:#a87400;--hl:#e0349c;--hr:#6fae00;--ho:#c5cae6;--hp:#dfe2f3}
   html,body{background:#fff} body{font:10pt/1.42 "Liberation Sans",Arial,Helvetica,sans-serif}
-  .bar{display:none} main{max-width:none;padding:0}
+  .bar,.rail{display:none} main.doc{display:block;max-width:none;padding:0} .col,.col>p,.col>ul,.col>ol,.note{max-width:none} h2.rh{color:var(--func)}
   .top{padding:0 0 2pt} .top p{font-size:11pt;color:var(--text-dim);margin-top:4pt}
   h1{font-size:24pt} h2{font-size:12.5pt;margin:13pt 0 6pt;padding-top:7pt;border-top:1.2pt solid var(--text);break-after:avoid}
   p,td,li{color:var(--text)} td{color:var(--text)} .note{color:var(--text)}
@@ -96,11 +106,15 @@ ol,ul{margin:0 0 14px;padding-left:22px} li{margin-bottom:6px}
 <a class="mark" href="./">LOWK <i>hands</i></a>
 <nav><a href="https://github.com/f0q/lowk-hands-chords/raw/main/site/HandChords.zip">Download</a><a href="tutorial.html" class="here">Tutorial</a><a href="https://github.com/f0q/lowk-hands-chords">GitHub</a></nav>
 </div></header>
-<main>
+<main class="doc">
+<nav class="rail" aria-label="Contents"><b>On this page</b>
+<a href="#s1">1. Set up</a><a href="#s2">2. The two views</a><a href="#s3">3. Left hand</a><a href="#s4">4. Right hand</a><a href="#s5">5. First exercise</a><a href="#s6">6. Controls</a><a href="#s7">7. Tracking well</a><a href="#s8">8. Fixes</a>
+</nav>
+<div class="col">
 <div class="top"><h1>Hand Chords tutorial</h1>
 <p>Everything you need to play chords in Ableton Live with your hands: setup, every gesture, a first exercise and fixes.</p></div>
 
-<h2>1. Set up</h2>
+<h2 id="s1">1. Set up</h2>
 <ol>
 <li>Unzip the download and move the <b>HandChords</b> folder into your Ableton <b>User Library</b>. Keep its files together.</li>
 <li>In Live, drag <b>Hand Chords</b> from the User Library onto a MIDI track and put any instrument after it on the same track.</li>
@@ -109,7 +123,7 @@ ol,ul{margin:0 0 14px;padding-left:22px} li{margin-bottom:6px}
 </ol>
 <p>You need Live Suite, or Standard with Max for Live, a webcam, and an internet connection when the camera starts, because the hand-tracking model is loaded then.</p>
 
-<h2>2. The two views</h2>
+<h2 id="s2">2. The two views</h2>
 <div class="shots">
 <figure><div class="frame"><div class="t"><span>Hand Chords, in the device</span><span>Start</span></div><img src="https://raw.githubusercontent.com/f0q/lowk-hands-chords/main/docs/img/device.png" alt="The device view: the camera picture on the left with both hands outlined, the chord name G, its numeral V and its notes on the right, and the settings below."></div>
 <figcaption><b>Start</b> shows the picture in the device. The chord, its numeral and its notes are beside it, with the settings underneath.</figcaption></figure>
@@ -120,14 +134,14 @@ ol,ul{margin:0 0 14px;padding-left:22px} li{margin-bottom:6px}
 <div class="split"><div class="l"><b>Left half: chord</b>Your left hand chooses which chord of the key.</div><div class="r"><b>Right half: play</b>Your right hand plays it and shapes it.</div></div>
 <p>The dashed line down the middle decides a hand's job, so keep each hand on its side. White squares on the fingertips mark the fingers the device counts as raised. If one is missing, straighten that finger or turn your palm towards the camera.</p>
 
-<h2 class="pb">3. Left hand: which chord <small>examples in C major / A minor</small></h2>
+<h2 id="s3" class="pb lh">3. Left hand: which chord <small>examples in C major / A minor</small></h2>
 <div class="grid"><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g transform="translate(60,0) scale(-1,1)"><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hl" x="15" y="16" width="6.6" height="29"/><rect class="ho" x="23.2" y="34" width="6.6" height="11"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>I</b><span>1 finger</span><em>C / Am</em></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g transform="translate(60,0) scale(-1,1)"><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hl" x="15" y="16" width="6.6" height="29"/><rect class="hl" x="23.2" y="12" width="6.6" height="33"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>II</b><span>2 fingers</span><em>Dm / Bdim</em></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g transform="translate(60,0) scale(-1,1)"><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hl" x="15" y="16" width="6.6" height="29"/><rect class="hl" x="23.2" y="12" width="6.6" height="33"/><rect class="hl" x="31.4" y="15" width="6.6" height="30"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>III</b><span>3 fingers</span><em>Em / C</em></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g transform="translate(60,0) scale(-1,1)"><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hl" x="15" y="16" width="6.6" height="29"/><rect class="hl" x="23.2" y="12" width="6.6" height="33"/><rect class="hl" x="31.4" y="15" width="6.6" height="30"/><rect class="hl" x="39.6" y="21" width="6.6" height="24"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>IV</b><span>4 fingers</span><em>F / Dm</em></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g transform="translate(60,0) scale(-1,1)"><rect class="hl" x="-3.3" y="-20" width="6.6" height="24" transform="translate(17,56) rotate(-58)"/><rect class="hl" x="15" y="16" width="6.6" height="29"/><rect class="hl" x="23.2" y="12" width="6.6" height="33"/><rect class="hl" x="31.4" y="15" width="6.6" height="30"/><rect class="hl" x="39.6" y="21" width="6.6" height="24"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>V</b><span>5 fingers</span><em>G / Em</em></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g transform="translate(60,0) scale(-1,1)"><rect class="hl" x="-3.3" y="-20" width="6.6" height="24" transform="translate(17,56) rotate(-58)"/><rect class="ho" x="15" y="34" width="6.6" height="11"/><rect class="ho" x="23.2" y="34" width="6.6" height="11"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="hl" x="39.6" y="21" width="6.6" height="24"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>VI</b><span>thumb + pinky</span><em>Am / F</em></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g transform="translate(60,0) scale(-1,1)"><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hl" x="15" y="16" width="6.6" height="29"/><rect class="ho" x="23.2" y="34" width="6.6" height="11"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="hl" x="39.6" y="21" width="6.6" height="24"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>VII</b><span>index + pinky</span><em>Bdim / G</em></div></div>
 <ul style="margin-top:12px">
 <li><b>The chord stays chosen</b> when you make a fist or take the left hand away, so you can rest it.</li>
 <li><b>Tilt the hand</b> more than about 30° to either side to swap major and minor: C becomes Cm, Dm becomes D.</li>
 </ul>
 
-<h2>4. Right hand: play and shape</h2>
+<h2 id="s4" class="rh">4. Right hand: play and shape</h2>
 <div class="grid r6"><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="ho" x="15" y="34" width="6.6" height="11"/><rect class="ho" x="23.2" y="34" width="6.6" height="11"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>Silence</b><span>fist</span></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hr" x="15" y="16" width="6.6" height="29"/><rect class="ho" x="23.2" y="34" width="6.6" height="11"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>Triad</b><span>1 finger</span></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hr" x="15" y="16" width="6.6" height="29"/><rect class="hr" x="23.2" y="12" width="6.6" height="33"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>1st inversion</b><span>2 fingers</span></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hr" x="15" y="16" width="6.6" height="29"/><rect class="hr" x="23.2" y="12" width="6.6" height="33"/><rect class="hr" x="31.4" y="15" width="6.6" height="30"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>7th chord</b><span>3 fingers</span></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hr" x="15" y="16" width="6.6" height="29"/><rect class="hr" x="23.2" y="12" width="6.6" height="33"/><rect class="hr" x="31.4" y="15" width="6.6" height="30"/><rect class="hr" x="39.6" y="21" width="6.6" height="24"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>9th chord</b><span>4 fingers</span></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g><rect class="hr" x="-3.3" y="-20" width="6.6" height="24" transform="translate(17,56) rotate(-58)"/><rect class="hr" x="15" y="16" width="6.6" height="29"/><rect class="ho" x="23.2" y="34" width="6.6" height="11"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>Bass note</b><span>add the thumb</span></div></div>
 <table style="margin-top:14px">
 <tr><th>Movement</th><th>What it does</th><th>MIDI</th></tr>
@@ -137,7 +151,7 @@ ol,ul{margin:0 0 14px;padding-left:22px} li{margin-bottom:6px}
 </table>
 <div class="note"><b>What is CC?</b> Besides notes, MIDI can carry numbered control messages (control change, CC) that move a setting while a note is held. With <b>CC</b> ticked the device also sends CC 11, expression, so a held chord gets louder and softer as the hand moves, and CC 74, brightness, from the right hand's tilt. An instrument only reacts if it listens to those numbers. Notes and velocity work everywhere, so untick CC if nothing changes or the extra data gets in the way.</div>
 
-<h2>5. First exercise: C, G, Am, F</h2>
+<h2 id="s5">5. First exercise: C, G, Am, F</h2>
 <p>Set Key to C and Scale to Major. Hold one finger up on the right hand the whole time and change only the left hand, one bar each:</p>
 <div class="grid ex">
 <div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g transform="translate(60,0) scale(-1,1)"><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hl" x="15" y="16" width="6.6" height="29"/><rect class="ho" x="23.2" y="34" width="6.6" height="11"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>C</b><span>1 finger</span></div>
@@ -149,7 +163,7 @@ ol,ul{margin:0 0 14px;padding-left:22px} li{margin-bottom:6px}
 
 <div class="cols pb">
 <div>
-<h2>6. Controls</h2>
+<h2 id="s6">6. Controls</h2>
 <table>
 <tr><td>Start</td><td>Camera and tracking inside the device. Also brings the picture back from the floating window.</td></tr>
 <tr><td>Float</td><td>Moves the picture to a larger window that stays on top of Live.</td></tr>
@@ -163,7 +177,7 @@ ol,ul{margin:0 0 14px;padding-left:22px} li{margin-bottom:6px}
 </table>
 </div>
 <div>
-<h2>7. Getting it to track well</h2>
+<h2 id="s7">7. Getting it to track well</h2>
 <ul>
 <li>Light your hands from the front. A bright window behind you makes tracking unsteady.</li>
 <li>Sit so both hands fit in the picture with your palms facing the camera.</li>
@@ -174,7 +188,7 @@ ol,ul{margin:0 0 14px;padding-left:22px} li{margin-bottom:6px}
 </div>
 </div>
 
-<h2>8. If something goes wrong</h2>
+<h2 id="s8">8. If something goes wrong</h2>
 <table>
 <tr><th>What you see</th><th>What to try</th></tr>
 <tr><td>Nothing after Start<br>or Float</td><td>Press Stop, wait a second, and try again. Make sure <i>handchords.html</i> is in the same folder as the device.</td></tr>
@@ -186,4 +200,16 @@ ol,ul{margin:0 0 14px;padding-left:22px} li{margin-bottom:6px}
 <tr><td>Live closes when<br>the camera opens</td><td>Seen once, on Live 11.3 running through Rosetta on an Apple silicon Mac, in an early build. Save your set before the first Start. If it happens, quit Live, select it in Finder, choose Get Info, untick <i>Open using Rosetta</i>, and try again.</td></tr>
 </table>
 <footer>Free for non-commercial use under the PolyForm Noncommercial 1.0.0 license. Hand tracking by MediaPipe runs on your computer, and the camera picture is not uploaded. Source and issues on <a href="https://github.com/f0q/lowk-hands-chords">GitHub</a>. A <a href="https://lowk.cc">LOWK</a> project.</footer>
-</main></body></html>
+</div>
+</main>
+<script>
+(function(){
+  var links = [].slice.call(document.querySelectorAll('.rail a'));
+  if (!('IntersectionObserver' in window) || !links.length) return;
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){ if (e.isIntersecting) links.forEach(function(a){ a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); }); });
+  }, { rootMargin: '-10% 0px -75% 0px' });
+  links.forEach(function(a){ var t = document.querySelector(a.getAttribute('href')); if (t) io.observe(t); });
+})();
+</script>
+</body></html>

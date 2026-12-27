@@ -43,7 +43,7 @@ camera -> jweb page (MediaPipe Hand Landmarker, in-browser) -> gesture logic -> 
 - `device/handchords.html` holds everything: camera, tracking, gesture classification, chord building, the picture and the controls. Opened in a normal browser it sends to the first Web MIDI output instead, which is handy for testing without Live.
 - `device/Hand Chords.amxd` is a small Max patch with Start, Float, Stop and Help buttons. The browser view (`jweb`) is not saved in the patch. It is scripted in when you press Start (inside the device) or Float (inside a floating subpatcher window) and deleted on Stop, so loading the device or a Live set never starts the embedded browser or the camera.
 - The camera choice and settings are kept in the page's local storage. Without a saved choice, phone cameras (Continuity Camera) are skipped.
-- Add `?demo` to the page address in a browser to see it run with two drawn hands and no camera.
+- Opened in a normal browser, the same page plays a small built-in synth, so it can be tried without Live. With `?demo` it runs two drawn hands and no camera until you press Use my camera. The website's opening is this page.
 - `device/build_amxd.py` generates the `.amxd` from Python, so the patch is reviewable as text.
 - A gesture must be stable for 80 ms before it plays. The right hand may drop out for 250 ms before notes stop.
 

@@ -58,9 +58,11 @@ CSS = """
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
-html{background:var(--bg)}
+html{background:var(--bg);scrollbar-color:var(--line-dim) var(--bg-d);scroll-behavior:smooth}
+::selection{background:var(--accent);color:var(--accent-ink)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 var(--sans)}
-a{color:var(--accent-2)}
+a{color:var(--accent-2);text-underline-offset:3px}
 a:focus-visible,summary:focus-visible{outline:2px solid var(--func);outline-offset:2px}
 .bar{background:var(--bg-d);border-bottom:1px solid var(--line-faint)}
 .bar div{max-width:1080px;margin:0 auto;padding:13px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
@@ -70,7 +72,7 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--func);outline-offs
 .bar nav a{color:var(--text-dim);text-decoration:none;padding-bottom:2px}
 .bar nav a:hover,.bar nav a.here{color:var(--text);border-bottom:2px solid var(--accent)}
 main{max-width:1080px;margin:0 auto;padding:0 24px 80px}
-h1,h2,h3{font-family:var(--mono);font-weight:700;margin:0}
+h1,h2,h3{font-family:var(--mono);font-weight:700;margin:0;text-wrap:balance}
 h1{font-size:clamp(32px,5.2vw,46px);letter-spacing:.6px;line-height:1.1}
 h2{font-size:21px;color:var(--accent-2);margin:64px 0 18px}
 h3{font-size:15px;margin-bottom:6px}
@@ -82,6 +84,7 @@ p{margin:0 0 14px}
 .btn:hover{border-color:var(--line)}
 .btn.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:4px 4px 0 var(--accent-sh)}
 .btn.go:hover{transform:translate(1px,1px);box-shadow:3px 3px 0 var(--accent-sh)}
+.btn:focus-visible{outline:2px solid var(--func);outline-offset:3px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:0;list-style:none}
 .chips li{font:13px var(--mono);color:var(--func);border:1px solid var(--func);padding:2px 8px}
 .hand{display:block;margin:0 auto}
@@ -112,55 +115,93 @@ BAR = lambda here: f"""<header class="bar"><div>
 FOOT = f"""<footer>Free for non-commercial use under the PolyForm Noncommercial 1.0.0 license. Hand tracking by MediaPipe runs on your computer, and the camera picture is not uploaded. Source and issues on <a href="{REPO}">GitHub</a>. A <a href="https://lowk.cc">LOWK</a> project.</footer>"""
 
 # ------------------------------------------------------------------ landing page
+# Structure comes from the product: the device's picture is split by a dashed line into a chord
+# half and a play half, and the page keeps that line going. Left of it is the left hand's
+# material (pink), right of it the right hand's (lime). The opening is the instrument itself.
+SPEC = [
+    ("Output", "MIDI notes on the track, like a keyboard would send. Put any instrument after the device and route it anywhere in Live."),
+    ("Chords", "The seven chords of the key and scale you choose, with a tilt of the left hand to borrow the major or minor version."),
+    ("Voicings", "Triad, first inversion, seventh or ninth, each with an optional bass note an octave down."),
+    ("Loudness", "The height of a hand sets velocity. Pick the right hand, the left, or a fixed level. CC 11 and CC 74 can be sent as well."),
+    ("Views", "The camera picture with your hands outlined, inside the device or in a window that stays on top of Live."),
+    ("Response", "A shape has to hold for 80 ms before it plays, so chords land about a tenth of a second after your hand. Good for pads and slow changes, not for tight rhythm."),
+    ("Source", "One web page and a small Max patch, free for non-commercial use. Read it and build your own gestures on it."),
+]
+spec_rows = "".join(f"<div><dt>{t}</dt><dd>{d}</dd></div>" for t, d in SPEC)
+
 SITE = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hand Chords: play chords in Ableton Live with your hands</title>
-<meta name="description" content="A free Max for Live device that turns hand gestures in front of your camera into MIDI chords for any instrument in Ableton Live.">
+<meta name="description" content="A free Max for Live device that turns hand gestures in front of your camera into MIDI chords for any instrument in Ableton Live. Try it in the browser.">
 <style>{CSS}
-.hero{{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px;align-items:center;padding:56px 0 8px}}
-.hero p.lead{{font-size:19px;color:#dfe4ff;max-width:30em;margin:14px 0 18px}}
-.cta{{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px}}
-.feat{{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}}
-.feat div{{border:1px solid var(--line-faint);background:var(--surface);padding:16px 18px}}
-.feat p{{margin:0;font-size:15px;color:#dfe4ff}}
-.two{{display:grid;grid-template-columns:1fr 1fr;gap:28px}}
-.two h2{{margin-top:64px}}
-ol.steps{{margin:0;padding-left:22px}} ol.steps li{{margin-bottom:8px}}
-@media (max-width:820px){{.hero,.two{{grid-template-columns:1fr}} .hero{{padding-top:34px;gap:30px}} .feat{{grid-template-columns:1fr}} .bar nav{{gap:14px}}}}
+.open{{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;align-items:end;padding:44px 0 26px}}
+.open p{{font-size:19px;color:#dfe4ff;max-width:34em;margin:12px 0 0}}
+.act{{display:flex;flex-direction:column;align-items:flex-end;gap:10px;text-align:right}}
+.act .row{{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}}
+.stage{{position:relative}}
+.stage .frame{{max-width:720px;margin:0 auto;position:relative;z-index:1}}
+.stage iframe{{aspect-ratio:480/394;background:var(--inset)}}
+.stage .cap{{max-width:720px;margin:14px auto 0;font-size:14px;color:var(--text-dim);display:flex;justify-content:space-between;gap:20px}}
+.halves{{display:grid;grid-template-columns:1fr 1fr;margin-top:8px}}
+.half{{padding:34px 0 10px}}
+.half.l{{padding-right:36px}} .half.r{{padding-left:36px;border-left:1px dashed var(--line-dim)}}
+.half h2{{margin:0 0 8px}} .half.r h2{{color:var(--func)}}
+.half p{{max-width:32em}}
+.half .grid{{grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px;margin:16px 0 12px}}
+.half.l .g{{border-color:#5a2c78}} .half.r .g{{border-color:#3f5a3a}}
+.half.r .g em{{color:var(--func)}}
+.rule{{border:0;border-top:1px dashed var(--line-dim);margin:0}}
+dl.spec{{margin:0;border-top:1px solid var(--line-faint)}}
+dl.spec div{{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;padding:13px 0;border-bottom:1px solid var(--line-faint)}}
+dl.spec dt{{font:700 14px var(--mono);color:var(--text)}}
+dl.spec dd{{margin:0;color:#dfe4ff;max-width:62ch}}
+.two{{display:grid;grid-template-columns:1fr 1fr;gap:40px}}
+ol.steps{{margin:0;padding-left:22px}} ol.steps li{{margin-bottom:8px;max-width:34em}}
+@media (max-width:820px){{
+  .open{{grid-template-columns:1fr;gap:20px;padding-top:30px}} .act{{align-items:flex-start;text-align:left}} .act .row{{justify-content:flex-start}}
+  .halves,.two{{grid-template-columns:1fr}} .half.l{{padding-right:0}} .half.r{{padding-left:0;border-left:0;border-top:1px dashed var(--line-dim)}}
+  .stage .cap{{flex-direction:column;gap:4px}} dl.spec div{{grid-template-columns:1fr;gap:2px}} .bar nav{{gap:14px}}
+}}
 </style></head><body>
 {BAR('home')}
 <main>
-<section class="hero">
+<section class="open">
 <div>
 <h1>Hand Chords</h1>
-<p class="lead">Play chords in Ableton Live by holding up fingers in front of your camera. The left hand chooses the chord, the right hand plays it, and the MIDI goes to whatever instrument is next on the track.</p>
-<ul class="chips"><li>Free, non-commercial</li><li>Max for Live</li><li>Tested on macOS, Live 11</li></ul>
-<div class="cta"><a class="btn go" href="{DOWNLOAD_URL}">Download Hand Chords</a><a class="btn" href="tutorial.html">Read the tutorial</a></div>
-<p class="small">Needs Live Suite, or Standard with Max for Live, a webcam, and an internet connection when you start the camera. The same file should run on Windows, but that is not tested yet.</p>
+<p>Play chords in Ableton Live by holding up fingers in front of your camera. The left hand picks the chord and the right hand plays it.</p>
 </div>
-<figure class="frame" style="margin:0">
-<div class="t"><span>Hand Chords</span><span>demo</span></div>
-<iframe src="demo.html?demo" title="Hand Chords demo: two drawn hands play the chords C, G, A minor and F" style="aspect-ratio:480/394" loading="lazy"></iframe>
-</figure>
+<div class="act">
+<div class="row"><a class="btn go" href="{DOWNLOAD_URL}">Download Hand Chords</a><a class="btn" href="tutorial.html">Read the tutorial</a></div>
+<span class="small">Free Max for Live device. Tested on macOS with Live 11.</span>
+</div>
 </section>
-<p class="small" style="text-align:right;margin-top:18px">The demo runs the real device with drawn hands. In Live you see your camera instead.</p>
 
-<h2>What you get</h2>
-<div class="feat">
-<div><h3>Seven chords on one hand</h3><p>One to five fingers pick chords I to V of your key. Two more shapes give VI and VII. Tilt the hand to swap major and minor.</p></div>
-<div><h3>Any instrument</h3><p>It is a MIDI effect. Put Wavetable, a sampler or a third-party synth after it and route it like any other MIDI in Live.</p></div>
-<div><h3>Triads to ninths</h3><p>The right hand chooses how the chord is voiced: triad, first inversion, seventh or ninth, with an optional bass note.</p></div>
-<div><h3>Loudness from height</h3><p>Raise a hand to play louder. Choose which hand does it, or switch it off. Optional CC 11 and CC 74 for expression and brightness.</p></div>
-<div><h3>See what you play</h3><p>The camera view shows your hands, the chord name and its notes, inside the device or in a window that stays on top of Live.</p></div>
-<div><h3>Open source</h3><p>One web page and a small Max patch. Read it, change it, and build your own gestures on top of it.</p></div>
+<section class="stage" aria-label="Try Hand Chords">
+<div class="frame">
+<div class="t"><span>Hand Chords</span><span>running in your browser</span></div>
+<iframe src="demo.html?demo" allow="camera" title="Hand Chords running in the browser. Drawn hands play C, G, A minor and F. Press Use my camera to play it yourself."></iframe>
 </div>
+<p class="cap"><span>Drawn hands are playing C, G, Am, F. Press <b>Sound on</b> to hear them.</span><span>Press <b>Use my camera</b> to play it yourself. The picture stays on your computer.</span></p>
 
-<h2>Left hand: which chord</h2>
+<div class="halves">
+<div class="half l">
+<h2>Left hand picks the chord</h2>
+<p>Hold up one to five fingers for chords I to V of your key. Two more shapes reach VI and VII. Make a fist and the chord stays chosen.</p>
 <div class="grid">{left_cards}</div>
-<p class="small" style="margin-top:10px">Chord names are for C major / A minor. The device works in any key.</p>
-
-<h2>Right hand: how it plays</h2>
+<p class="small">Names shown for C major / A minor. Tilt the hand to swap major and minor.</p>
+</div>
+<div class="half r">
+<h2>Right hand plays it</h2>
+<p>Open fingers to sound the chord and choose its voicing. Close the hand for silence. Raise it to play louder.</p>
 <div class="grid">{right_cards}</div>
+<p class="small">Height sets velocity. Tilt can send brightness to instruments that listen for it.</p>
+</div>
+</div>
+<hr class="rule">
+</section>
+
+<h2>What it does</h2>
+<dl class="spec">{spec_rows}</dl>
 
 <div class="two">
 <div>
@@ -170,15 +211,15 @@ ol.steps{{margin:0;padding-left:22px}} ol.steps li{{margin-bottom:8px}}
 <li>Drag <b>Hand Chords</b> onto a MIDI track and put an instrument after it.</li>
 <li>Press <b>Start</b>, or <b>Float</b> for a window that stays on top, and allow the camera.</li>
 </ol>
-<p>The <a href="tutorial.html">tutorial</a> has every gesture, a first exercise and fixes for common problems. A PDF copy is in the download.</p>
+<p class="dim" style="margin-top:12px">The <a href="tutorial.html">tutorial</a> has every gesture, a first exercise and fixes for common problems. A PDF copy is in the download.</p>
 </div>
 <div>
-<h2>Requirements</h2>
+<h2>You need</h2>
 <table>
 <tr><td>Ableton Live</td><td>Suite, or Standard with Max for Live. Tested with Live 11.3.</td></tr>
-<tr><td>System</td><td>macOS tested. Windows not tested yet.</td></tr>
+<tr><td>System</td><td>macOS is tested. The same file should run on Windows, which is not tested yet.</td></tr>
 <tr><td>Camera</td><td>Any webcam. A built-in laptop camera is fine.</td></tr>
-<tr><td>Internet</td><td>Needed when the camera starts, to load the tracking model.</td></tr>
+<tr><td>Internet</td><td>When the camera starts, to load the tracking model.</td></tr>
 </table>
 </div>
 </div>
@@ -191,7 +232,14 @@ def tutorial(img):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hand Chords tutorial</title>
 <style>{CSS}
-main{{max-width:860px}}
+main.doc{{max-width:1080px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:56px;align-items:start}}
+.rail{{position:sticky;top:20px;padding-top:52px;font:13px/1.35 var(--mono)}}
+.rail b{{display:block;color:var(--text-dim);font-weight:400;margin-bottom:10px}}
+.rail a{{display:block;color:var(--text-dim);text-decoration:none;padding:5px 0 5px 12px;border-left:1px solid var(--line-faint)}}
+.rail a:hover{{color:var(--text)}} .rail a.on{{color:var(--text);border-left-color:var(--accent)}}
+.col{{min-width:0;max-width:720px}} .col>p,.col>ul,.col>ol{{max-width:68ch}}
+h2.lh{{color:var(--accent-2)}} h2.rh{{color:var(--func)}}
+@media (max-width:860px){{main.doc{{grid-template-columns:1fr;gap:0}} .rail{{position:static;padding-top:26px;columns:2}} .rail b{{column-span:all}}}}
 .top{{padding:44px 0 6px}} .top p{{font-size:19px;color:#dfe4ff;margin-top:12px;max-width:34em}}
 h2{{margin:52px 0 14px;padding-top:18px;border-top:1px solid var(--line-faint)}}
 h2 small{{font:400 13px var(--mono);color:var(--text-dim);margin-left:8px}}
@@ -200,7 +248,7 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 .split div{{padding:14px 16px}} .split div+div{{border-left:1px dashed var(--line-dim)}}
 .split b{{display:block;font:700 13px var(--mono);margin-bottom:3px}}
 .split .l b{{color:var(--accent-2)}} .split .r b{{color:var(--func)}}
-.note{{border:1px solid var(--warn);border-left-width:5px;padding:12px 16px;margin:16px 0;color:#f3f5ff;background:var(--bg-d)}}
+.note{{border:1px solid var(--warn);padding:12px 16px;margin:16px 0;color:#f3f5ff;background:var(--bg-d);max-width:68ch}}
 .note b{{font-family:var(--mono);color:var(--warn)}}
 .ex{{grid-template-columns:repeat(4,minmax(0,1fr));max-width:520px}}
 .cols{{display:grid;grid-template-columns:1fr 1fr;gap:28px}}
@@ -211,7 +259,7 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
   :root{{--bg:#fff;--bg-d:#f1f2fa;--surface:#f6f7fd;--surface-2:#eceefb;--inset:#060926;--line:#1a2374;--line-dim:#7d8bd6;--line-faint:#c9cff0;
     --text:#0d1140;--text-dim:#4a5296;--accent:#d11a8a;--accent-2:#c0177e;--func:#3f7a00;--warn:#a87400;--hl:#e0349c;--hr:#6fae00;--ho:#c5cae6;--hp:#dfe2f3}}
   html,body{{background:#fff}} body{{font:10pt/1.42 "Liberation Sans",Arial,Helvetica,sans-serif}}
-  .bar{{display:none}} main{{max-width:none;padding:0}}
+  .bar,.rail{{display:none}} main.doc{{display:block;max-width:none;padding:0}} .col,.col>p,.col>ul,.col>ol,.note{{max-width:none}} h2.rh{{color:var(--func)}}
   .top{{padding:0 0 2pt}} .top p{{font-size:11pt;color:var(--text-dim);margin-top:4pt}}
   h1{{font-size:24pt}} h2{{font-size:12.5pt;margin:13pt 0 6pt;padding-top:7pt;border-top:1.2pt solid var(--text);break-after:avoid}}
   p,td,li{{color:var(--text)}} td{{color:var(--text)}} .note{{color:var(--text)}}
@@ -230,11 +278,15 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 }}
 </style></head><body>
 {BAR('tutorial')}
-<main>
+<main class="doc">
+<nav class="rail" aria-label="Contents"><b>On this page</b>
+<a href="#s1">1. Set up</a><a href="#s2">2. The two views</a><a href="#s3">3. Left hand</a><a href="#s4">4. Right hand</a><a href="#s5">5. First exercise</a><a href="#s6">6. Controls</a><a href="#s7">7. Tracking well</a><a href="#s8">8. Fixes</a>
+</nav>
+<div class="col">
 <div class="top"><h1>Hand Chords tutorial</h1>
 <p>Everything you need to play chords in Ableton Live with your hands: setup, every gesture, a first exercise and fixes.</p></div>
 
-<h2>1. Set up</h2>
+<h2 id="s1">1. Set up</h2>
 <ol>
 <li>Unzip the download and move the <b>HandChords</b> folder into your Ableton <b>User Library</b>. Keep its files together.</li>
 <li>In Live, drag <b>Hand Chords</b> from the User Library onto a MIDI track and put any instrument after it on the same track.</li>
@@ -243,7 +295,7 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 </ol>
 <p>You need Live Suite, or Standard with Max for Live, a webcam, and an internet connection when the camera starts, because the hand-tracking model is loaded then.</p>
 
-<h2>2. The two views</h2>
+<h2 id="s2">2. The two views</h2>
 <div class="shots">
 <figure><div class="frame"><div class="t"><span>Hand Chords, in the device</span><span>Start</span></div><img src="{img}device.png" alt="The device view: the camera picture on the left with both hands outlined, the chord name G, its numeral V and its notes on the right, and the settings below."></div>
 <figcaption><b>Start</b> shows the picture in the device. The chord, its numeral and its notes are beside it, with the settings underneath.</figcaption></figure>
@@ -254,14 +306,14 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 <div class="split"><div class="l"><b>Left half: chord</b>Your left hand chooses which chord of the key.</div><div class="r"><b>Right half: play</b>Your right hand plays it and shapes it.</div></div>
 <p>The dashed line down the middle decides a hand's job, so keep each hand on its side. White squares on the fingertips mark the fingers the device counts as raised. If one is missing, straighten that finger or turn your palm towards the camera.</p>
 
-<h2 class="pb">3. Left hand: which chord <small>examples in C major / A minor</small></h2>
+<h2 id="s3" class="pb lh">3. Left hand: which chord <small>examples in C major / A minor</small></h2>
 <div class="grid">{left_cards}</div>
 <ul style="margin-top:12px">
 <li><b>The chord stays chosen</b> when you make a fist or take the left hand away, so you can rest it.</li>
 <li><b>Tilt the hand</b> more than about 30° to either side to swap major and minor: C becomes Cm, Dm becomes D.</li>
 </ul>
 
-<h2>4. Right hand: play and shape</h2>
+<h2 id="s4" class="rh">4. Right hand: play and shape</h2>
 <div class="grid r6">{right_cards}</div>
 <table style="margin-top:14px">
 <tr><th>Movement</th><th>What it does</th><th>MIDI</th></tr>
@@ -271,7 +323,7 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 </table>
 <div class="note"><b>What is CC?</b> Besides notes, MIDI can carry numbered control messages (control change, CC) that move a setting while a note is held. With <b>CC</b> ticked the device also sends CC 11, expression, so a held chord gets louder and softer as the hand moves, and CC 74, brightness, from the right hand's tilt. An instrument only reacts if it listens to those numbers. Notes and velocity work everywhere, so untick CC if nothing changes or the extra data gets in the way.</div>
 
-<h2>5. First exercise: C, G, Am, F</h2>
+<h2 id="s5">5. First exercise: C, G, Am, F</h2>
 <p>Set Key to C and Scale to Major. Hold one finger up on the right hand the whole time and change only the left hand, one bar each:</p>
 <div class="grid ex">
 <div class="g">{hand(0,1,0,0,0,"L")}<b>C</b><span>1 finger</span></div>
@@ -283,7 +335,7 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 
 <div class="cols pb">
 <div>
-<h2>6. Controls</h2>
+<h2 id="s6">6. Controls</h2>
 <table>
 <tr><td>Start</td><td>Camera and tracking inside the device. Also brings the picture back from the floating window.</td></tr>
 <tr><td>Float</td><td>Moves the picture to a larger window that stays on top of Live.</td></tr>
@@ -297,7 +349,7 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 </table>
 </div>
 <div>
-<h2>7. Getting it to track well</h2>
+<h2 id="s7">7. Getting it to track well</h2>
 <ul>
 <li>Light your hands from the front. A bright window behind you makes tracking unsteady.</li>
 <li>Sit so both hands fit in the picture with your palms facing the camera.</li>
@@ -308,7 +360,7 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 </div>
 </div>
 
-<h2>8. If something goes wrong</h2>
+<h2 id="s8">8. If something goes wrong</h2>
 <table>
 <tr><th>What you see</th><th>What to try</th></tr>
 <tr><td>Nothing after Start<br>or Float</td><td>Press Stop, wait a second, and try again. Make sure <i>handchords.html</i> is in the same folder as the device.</td></tr>
@@ -320,7 +372,19 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 <tr><td>Live closes when<br>the camera opens</td><td>Seen once, on Live 11.3 running through Rosetta on an Apple silicon Mac, in an early build. Save your set before the first Start. If it happens, quit Live, select it in Finder, choose Get Info, untick <i>Open using Rosetta</i>, and try again.</td></tr>
 </table>
 {FOOT}
-</main></body></html>"""
+</div>
+</main>
+<script>
+(function(){{
+  var links = [].slice.call(document.querySelectorAll('.rail a'));
+  if (!('IntersectionObserver' in window) || !links.length) return;
+  var io = new IntersectionObserver(function(es){{
+    es.forEach(function(e){{ if (e.isIntersecting) links.forEach(function(a){{ a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); }}); }});
+  }}, {{ rootMargin: '-10% 0px -75% 0px' }});
+  links.forEach(function(a){{ var t = document.querySelector(a.getAttribute('href')); if (t) io.observe(t); }});
+}})();
+</script>
+</body></html>"""
 
 os.makedirs(f"{ROOT}/site", exist_ok=True)
 open(f"{ROOT}/site/index.html", "w").write(SITE)
