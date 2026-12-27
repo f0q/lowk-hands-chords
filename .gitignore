@@ -3,3 +3,5 @@ __pycache__/
 docs/*.print.html
 HANDOFF.md
 site/_wrap.html
+CLAUDE.md
+install.sh
