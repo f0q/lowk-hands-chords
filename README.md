@@ -2,20 +2,20 @@
 
 A Max for Live MIDI device that turns hand gestures in front of your camera into MIDI chords for any instrument in Ableton Live. You see yourself in the device, your left hand picks the chord, and your right hand plays it.
 
-Website: https://hchords.lowk.cc · Tutorial: [online](https://hchords.lowk.cc/tutorial.html) or [docs/tutorial.pdf](docs/tutorial.pdf) · Live demo on the website
+Website with a playable demo: https://hchords.lowk.cc · [Tutorial](https://hchords.lowk.cc/tutorial.html) ([PDF](docs/tutorial.pdf)) · [Songbook](https://hchords.lowk.cc/songs.html) ([PDF](docs/songbook.pdf))
 
-**Status: early preview (v0.3).** Runs in Live 11.3.43 on macOS (camera, tracking and chords confirmed). The floating window and Windows are not yet confirmed.
+**Status: early preview (v0.4).** For macOS and Windows.
 
 ## Requirements
 
 - Ableton Live with Max for Live (Suite, or Standard with the Max for Live add-on)
 - A webcam
-- An internet connection when you press Start, until the tracking model is bundled (the library already is; see Known issues)
+- No internet needed if the bundled tracking files load; otherwise they are fetched online
 - One device file for both macOS and Windows
 
 ## Install
 
-1. Copy `device/Hand Chords.amxd` and `device/handchords.html` into one folder inside your Ableton User Library, for example `User Library/HandChords/`.
+1. Copy `device/Hand Chords.amxd`, `device/handchords.html` and the `device/vendor` folder into one folder inside your Ableton User Library, for example `User Library/HandChords/`. Or unzip `site/HandChords.zip` there.
 2. Drag **Hand Chords** onto a MIDI track and put any instrument after it.
 3. Press **Start** (camera inside the device) or **Float** (a larger window that stays on top), and allow the camera.
 
@@ -59,14 +59,13 @@ The tutorial PDF is printed from `docs/tutorial.print.html` with headless Chrome
 ## Known issues
 
 - **One crash on Live 11.3.43 under Rosetta on Apple silicon (bundled Max 8.5.8, CEF 96)** with the first build, which created the browser view while the device loaded. The crash report shows a trap inside `cef_initialize`, called from `jweb` creation. It has not recurred since the view is created on Start, but the cause is not pinned down.
-- Loading the page depends on Max finding `handchords.html` next to the device: first by search path, then by asking Max for the device's folder. Windows is untested: `test/HandChords-Windows-test.zip` is a test kit with a one-page checklist.
-- Offline use is half done: the MediaPipe library ships in `device/vendor/`, and the page tries those files before the internet. The model file (`vendor/hand_landmarker.task`) is not in the repo yet, and whether Max's built-in browser may read local files this way is not confirmed. The fps line says `offline` when everything came from disk.
+- Loading the page depends on Max finding `handchords.html` next to the device: first by search path, then by asking Max for the device's folder. `test/HandChords-Windows-test.zip` is a Windows test kit with a one-page checklist.
+- Offline use: the MediaPipe library and model ship in `device/vendor/`, and the page tries them before the internet. Whether Max's built-in browser may read them from disk is not confirmed. The fps line says `offline` when everything came from disk.
 - Finger detection thresholds, especially the thumb, are first guesses and need tuning on real hands.
 - CC 11 and CC 74 are not understood by every instrument.
 
 ## Roadmap
 
-- Confirm the floating window on macOS, then the whole device on Windows
 - Frozen single-file release, offline tracking files
 - Resizable floating window
 - Chord changes quantised to the beat

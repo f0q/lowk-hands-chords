@@ -44,6 +44,7 @@ body.float #rowC{flex:1}
 #try.on{display:flex}
 #try button{font:700 11px ui-monospace,"SF Mono",Menlo,Consolas,monospace;padding:5px 10px;border:2px solid var(--line-dim);border-radius:0;background:var(--surface-2);color:var(--text);cursor:pointer}
 #try button:hover{border-color:var(--line)}
+#try select{flex:none;height:auto;font:700 11px ui-monospace,"SF Mono",Menlo,Consolas,monospace;padding:4px 4px;border:2px solid var(--line-dim);background:var(--surface-2)}
 #try button.go{background:var(--accent);border-color:var(--accent);color:#1c0618}
 #try button:focus-visible{outline:2px solid var(--func);outline-offset:2px}
 </style>
@@ -51,7 +52,7 @@ body.float #rowC{flex:1}
 <body>
 <div id="wrap">
   <div id="view"><canvas id="cv"></canvas><video id="vid" playsinline muted></video>
-    <div id="try"><button id="snd" type="button">Sound on</button><button id="usecam" class="go" type="button">Use my camera</button></div></div>
+    <div id="try"><button id="snd" type="button">Sound on</button><select id="preset" title="Sound"><option value="pad">Pad</option><option value="keys">Keys</option><option value="pluck">Pluck</option><option value="organ">Organ</option></select><button id="usecam" class="go" type="button">Use my camera</button></div></div>
   <div id="side">
     <div id="chord" class="off">--</div>
     <div id="info"><span id="roman"></span><span id="notes"></span></div>
@@ -166,12 +167,21 @@ let prefs = {}, trackSrc = 'none';
 function status(t, err, show){ const s = $('status'); s.textContent = t; s.className = (err ? 'err ' : '') + (err || show ? 'show' : ''); }
 
 // Browser preview only (never inside Max): a small synth so the page can be heard without Live.
-let actx = null, master = null; const voices = new Map();
+// level per voice, attack / decay / sustain / release in seconds, filter cutoff in Hz,
+// oscillators as [wave, detune in cents, level]
+const PRESETS = {
+  pad:   { osc:[['sawtooth',-7,.5],['sawtooth',7,.5],['triangle',0,.7]], a:.18,  d:0,   s:1,   r:.6,  cut:1800, lvl:.10 },
+  keys:  { osc:[['triangle',0,1],['sine',1200,.25]],                     a:.005, d:1.2, s:.25, r:.25, cut:3200, lvl:.20 },
+  pluck: { osc:[['sawtooth',0,.8],['square',-1200,.25]],                 a:.003, d:.35, s:0,   r:.15, cut:2600, lvl:.20 },
+  organ: { osc:[['sine',0,1],['sine',1200,.5],['sine',1902,.3]],         a:.01,  d:0,   s:1,   r:.08, cut:5000, lvl:.13 },
+};
+let actx = null, master = null, lp = null, bright = 1; const voices = new Map();
+const preset = () => PRESETS[$('preset').value] || PRESETS.pad;
 function audioOn(){
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
   if (!actx){
-    actx = new AC(); master = actx.createGain(); master.gain.value = 0.5;
-    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 0.7;
+    actx = new AC(); master = actx.createGain(); master.gain.value = 0.55;
+    lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = preset().cut; lp.Q.value = 0.7;
     master.connect(lp); lp.connect(actx.destination);
   }
   actx.resume(); return true;
@@ -179,16 +189,28 @@ function audioOn(){
 function synthNote(p, v){
   if (!actx || actx.state !== 'running') return;
   const t = actx.currentTime, old = voices.get(p);
-  if (old){ old.g.gain.cancelScheduledValues(t); old.g.gain.setTargetAtTime(0, t, 0.08); old.o.forEach(o => o.stop(t+0.7)); voices.delete(p); }
+  if (old){
+    old.g.gain.cancelScheduledValues(t); old.g.gain.setTargetAtTime(0, t, old.r/3);
+    old.o.forEach(o => o.stop(t + old.r*2 + 0.1)); voices.delete(p);
+  }
   if (!v) return;
-  const g = actx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(0.04 + 0.11*v/127, t, 0.02); g.connect(master);
+  const P = preset(), peak = P.lvl*(0.35 + 0.65*v/127);
+  const g = actx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(peak, t, P.a/3);
+  if (P.s < 1) g.gain.setTargetAtTime(peak*P.s, t + P.a, P.d/3);
+  g.connect(master);
   const f = 440*Math.pow(2, (p-69)/12);
-  const o = ['triangle','sawtooth'].map((type,i) => {
+  const o = P.osc.map(([type, cents, level]) => {
     const x = actx.createOscillator(), og = actx.createGain();
-    x.type = type; x.frequency.value = f; x.detune.value = i ? 6 : -4; og.gain.value = i ? 0.3 : 1;
+    x.type = type; x.frequency.value = f; x.detune.value = cents; og.gain.value = level;
     x.connect(og); og.connect(g); x.start(t); return x;
   });
-  voices.set(p, { g, o });
+  voices.set(p, { g, o, r:P.r });
+}
+function synthCC(num, val){
+  if (!actx) return;
+  const t = actx.currentTime;
+  if (num === 11) master.gain.setTargetAtTime(0.15 + 0.55*val/127, t, 0.05);
+  if (num === 74){ bright = Math.pow(2, (val-64)/40); lp.frequency.setTargetAtTime(Math.min(12000, preset().cut*bright), t, 0.05); }
 }
 function sendNote(p, v){
   if (p < 0 || p > 127) return;
@@ -197,8 +219,9 @@ function sendNote(p, v){
   synthNote(p, v);
 }
 function sendCC(num, val){
-  if (inMax) window.max.outlet('cc', val, num);
-  else if (midiOut) midiOut.send([0xB0, num, val]);
+  if (inMax){ window.max.outlet('cc', val, num); return; }
+  if (midiOut) midiOut.send([0xB0, num, val]);
+  synthCC(num, val);
 }
 function setChord(pitches, vel){
   const next = new Set(pitches);
@@ -419,6 +442,7 @@ async function main(){
       if (on){ if (audioOn()) held.forEach(p => synthNote(p, 90)); } else { voices.forEach((_, p) => synthNote(p, 0)); actx.suspend(); }
       $('snd').textContent = on ? 'Sound off' : 'Sound on';
     });
+    $('preset').addEventListener('change', () => { if (lp) lp.frequency.value = Math.min(12000, preset().cut*bright); voices.forEach((_, p) => synthNote(p, 0)); held.forEach(p => synthNote(p, 90)); });
     $('usecam').addEventListener('click', () => {
       if (audioOn()) $('snd').textContent = 'Sound off';
       clearInterval(demoTimer); allOff(); curDeg = null; cur = null; $('chord').textContent = '--'; $('chord').className = 'off';

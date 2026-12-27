@@ -109,7 +109,7 @@ footer{border-top:1px solid var(--line-faint);margin-top:72px;padding-top:20px;f
 
 BAR = lambda here: f"""<header class="bar"><div>
 <a class="mark" href="./">LOWK <i>hands</i></a>
-<nav><a href="{DOWNLOAD_URL}">Download</a><a href="tutorial.html"{' class="here"' if here == 'tutorial' else ''}>Tutorial</a><a href="{REPO}">GitHub</a></nav>
+<nav><a href="{DOWNLOAD_URL}">Download</a><a href="tutorial.html"{' class="here"' if here == 'tutorial' else ''}>Tutorial</a><a href="songs.html"{' class="here"' if here == 'songs' else ''}>Songbook</a><a href="{REPO}">GitHub</a></nav>
 </div></header>"""
 
 FOOT = f"""<footer>Free for non-commercial use under the PolyForm Noncommercial 1.0.0 license. Hand tracking by MediaPipe runs on your computer, and the camera picture is not uploaded. Source and issues on <a href="{REPO}">GitHub</a>. A <a href="https://lowk.cc">LOWK</a> project.</footer>"""
@@ -172,7 +172,7 @@ ol.steps{{margin:0;padding-left:22px}} ol.steps li{{margin-bottom:8px;max-width:
 </div>
 <div class="act">
 <div class="row"><a class="btn go" href="{DOWNLOAD_URL}">Download Hand Chords</a><a class="btn" href="tutorial.html">Read the tutorial</a></div>
-<span class="small">Free Max for Live device. Tested on macOS with Live 11.</span>
+<span class="small">Free Max for Live device for macOS and Windows.</span>
 </div>
 </section>
 
@@ -181,7 +181,7 @@ ol.steps{{margin:0;padding-left:22px}} ol.steps li{{margin-bottom:8px;max-width:
 <div class="t"><span>Hand Chords</span><span>running in your browser</span></div>
 <iframe src="demo.html?demo" allow="camera" title="Hand Chords running in the browser. Drawn hands play C, G, A minor and F. Press Use my camera to play it yourself."></iframe>
 </div>
-<p class="cap"><span>Drawn hands are playing C, G, Am, F. Press <b>Sound on</b> to hear them.</span><span>Press <b>Use my camera</b> to play it yourself. The picture stays on your computer.</span></p>
+<p class="cap"><span>Drawn hands are playing C, G, Am, F. Press <b>Sound on</b> to hear them, and pick a sound next to it.</span><span>Press <b>Use my camera</b> to play it yourself. The picture stays on your computer.</span></p>
 
 <div class="halves">
 <div class="half l">
@@ -211,15 +211,15 @@ ol.steps{{margin:0;padding-left:22px}} ol.steps li{{margin-bottom:8px;max-width:
 <li>Drag <b>Hand Chords</b> onto a MIDI track and put an instrument after it.</li>
 <li>Press <b>Start</b>, or <b>Float</b> for a window that stays on top, and allow the camera.</li>
 </ol>
-<p class="dim" style="margin-top:12px">The <a href="tutorial.html">tutorial</a> has every gesture, a first exercise and fixes for common problems. A PDF copy is in the download.</p>
+<p class="dim" style="margin-top:12px">The <a href="tutorial.html">tutorial</a> has every gesture, a first exercise and fixes for common problems. The <a href="songs.html">songbook</a> has ten songs written out as hand shapes. PDF copies of both are in the download.</p>
 </div>
 <div>
 <h2>You need</h2>
 <table>
-<tr><td>Ableton Live</td><td>Suite, or Standard with Max for Live. Tested with Live 11.3.</td></tr>
-<tr><td>System</td><td>macOS is tested. The same file should run on Windows, which is not tested yet.</td></tr>
+<tr><td>Ableton Live</td><td>Live 11 or 12: Suite, or Standard with Max for Live.</td></tr>
+<tr><td>System</td><td>macOS or Windows.</td></tr>
 <tr><td>Camera</td><td>Any webcam. A built-in laptop camera is fine.</td></tr>
-<tr><td>Internet</td><td>When the camera starts, to load the tracking model.</td></tr>
+<tr><td>Internet</td><td>The hand-tracking files come with the download. If the device can't read them, it loads them online instead.</td></tr>
 </table>
 </div>
 </div>
@@ -293,7 +293,7 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 <li>Press <b>Start</b> to see the camera inside the device, or <b>Float</b> for a larger window that stays on top of Live. Allow camera access for Ableton Live if your system asks.</li>
 <li>Choose <b>Key</b> and <b>Scale</b>. Arm the track if you want to record the chords.</li>
 </ol>
-<p>You need Live Suite, or Standard with Max for Live, a webcam, and an internet connection when the camera starts, because the hand-tracking model is loaded then.</p>
+<p>You need Live Suite, or Standard with Max for Live, and a webcam. The hand-tracking files come with the download. If the device can't read them, it loads them from the internet instead.</p>
 
 <h2 id="s2">2. The two views</h2>
 <div class="shots">
@@ -331,7 +331,7 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 <div class="g">{hand(1,0,0,0,1,"L")}<b>Am</b><span>thumb + pinky</span></div>
 <div class="g">{hand(0,1,1,1,1,"L")}<b>F</b><span>4 fingers</span></div>
 </div>
-<p style="margin-top:12px">When that feels steady, open three fingers on the right hand for seventh chords, and close it into a fist between chords to leave gaps.</p>
+<p style="margin-top:12px">When that feels steady, open three fingers on the right hand for seventh chords, and close it into a fist between chords to leave gaps. The <a href="songs.html">songbook</a> has ten songs written out the same way.</p>
 
 <div class="cols pb">
 <div>
@@ -386,9 +386,104 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 </script>
 </body></html>"""
 
+# ------------------------------------------------------------------ songbook
+NOTE = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']
+SCALES = {"Major": [0,2,4,5,7,9,11], "Minor": [0,2,3,5,7,8,10]}
+ROMAN = ['I','II','III','IV','V','VI','VII']
+def chord(key, scale, deg):
+    """Name and numeral of scale degree deg (1-7), spelled with sharps like the device."""
+    sc = SCALES[scale]; k = NOTE.index(key); d = deg - 1
+    sp = lambda i: sc[i % 7] + 12 * (i // 7)
+    r, t, f = sp(d), sp(d + 2), sp(d + 4)
+    third, fifth = t - r, f - r
+    q = "dim" if (third, fifth) == (3, 6) else ("m" if third == 3 else "")
+    rn = ROMAN[d].lower() if third == 3 else ROMAN[d]
+    return NOTE[(k + r) % 12] + q, rn + ("°" if q == "dim" else "")
+
+# Main chord loops only, simplified to the device's seven chords. Lines are bars, one chord each.
+SONGS = [
+    ("Let It Be", "The Beatles", "C", "Major", "", [("Verse and chorus", [1,5,6,4, 1,5,4,1])]),
+    ("Stand by Me", "Ben E. King", "A", "Major", "", [("All the way through", [1,1,6,6, 4,5,1,1])]),
+    ("No Woman, No Cry", "Bob Marley and the Wailers", "C", "Major", "", [("Chorus", [1,5,6,4])]),
+    ("With or Without You", "U2", "D", "Major", "", [("All the way through", [1,5,6,4])]),
+    ("Zombie", "The Cranberries", "E", "Minor", "", [("All the way through", [1,6,3,7])]),
+    ("Perfect", "Ed Sheeran", "G#", "Major", "The song is in A flat, which the device calls G#.", [("Verse", [1,6,4,5])]),
+    ("Riptide", "Vance Joy", "C#", "Major", "The song is in D flat, which the device calls C#.", [("Verse and chorus", [6,5,1,1])]),
+    ("Knockin' on Heaven's Door", "Bob Dylan", "G", "Major", "", [("All the way through", [1,5,2,2, 1,5,4,4])]),
+    ("Don't Stop Believin'", "Journey", "E", "Major", "", [("Verse", [1,5,6,4, 1,5,3,4])]),
+    ("Counting Stars", "OneRepublic", "C#", "Minor", "", [("Verse and chorus", [1,3,7,6])]),
+]
+def song_html(n, title, artist, key, scale, note, parts):
+    out = [f'<section class="song" id="song{n}"><h2>{title}</h2><p class="by">{artist}</p>',
+           f'<ul class="chips"><li>Key {key}</li><li>Scale {scale}</li><li>Right hand: 1 finger</li></ul>']
+    if note: out.append(f'<p class="small">{note}</p>')
+    for label, degs in parts:
+        cards = "".join(
+            f'<div class="g">{hand(*LEFT[d-1][0], "L", 46)}<b>{chord(key, scale, d)[0]}</b><span>{LEFT[d-1][4]}</span><em>{chord(key, scale, d)[1]}</em></div>'
+            for d in degs)
+        out.append(f'<h3>{label}</h3><div class="grid bars">{cards}</div>')
+    out.append('</section>')
+    return "".join(out)
+
+def songbook(print_mode):
+    songs = "".join(song_html(i + 1, *sg) for i, sg in enumerate(SONGS))
+    rail = "".join(f'<a href="#song{i+1}">{sg[0]}</a>' for i, sg in enumerate(SONGS))
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand Chords songbook</title>
+<meta name="description" content="Ten well-known songs written out as hand shapes for Hand Chords, with the key and scale to set.">
+<style>{CSS}
+main.doc{{max-width:1080px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:56px;align-items:start}}
+.rail{{position:sticky;top:20px;padding-top:52px;font:13px/1.35 var(--mono)}}
+.rail b{{display:block;color:var(--text-dim);font-weight:400;margin-bottom:10px}}
+.rail a{{display:block;color:var(--text-dim);text-decoration:none;padding:5px 0 5px 12px;border-left:1px solid var(--line-faint)}}
+.rail a:hover{{color:var(--text)}}
+.col{{min-width:0;max-width:760px}}
+.top{{padding:44px 0 6px}} .top p{{font-size:19px;color:#dfe4ff;margin-top:12px;max-width:34em}}
+.how{{border:1px solid var(--line-dim);background:var(--surface);padding:14px 18px;margin:22px 0 0;max-width:68ch}}
+.how ol{{margin:0;padding-left:20px}} .how li{{margin-bottom:4px}}
+.song{{margin-top:44px;padding-top:20px;border-top:1px solid var(--line-faint);break-inside:avoid}}
+.song h2{{margin:0;color:var(--text)}} .song .by{{color:var(--text-dim);margin:2px 0 12px}}
+.song h3{{color:var(--text-dim);font-weight:400;font-size:13px;margin:14px 0 8px}}
+.song .chips{{margin-bottom:8px}}
+.bars{{grid-template-columns:repeat(4,minmax(0,1fr));max-width:520px}}
+@media (max-width:860px){{main.doc{{grid-template-columns:1fr;gap:0}} .rail{{position:static;padding-top:26px;columns:2}} .rail b{{column-span:all}}}}
+@page{{size:A4;margin:13mm 15mm 12mm}}
+@media print{{
+  :root{{--bg:#fff;--bg-d:#f1f2fa;--surface:#f6f7fd;--surface-2:#eceefb;--line:#1a2374;--line-dim:#7d8bd6;--line-faint:#c9cff0;
+    --text:#0d1140;--text-dim:#4a5296;--accent:#d11a8a;--accent-2:#c0177e;--func:#3f7a00;--hl:#e0349c;--hr:#6fae00;--ho:#c5cae6;--hp:#dfe2f3}}
+  html,body{{background:#fff}} body{{font:10pt/1.4 "Liberation Sans",Arial,Helvetica,sans-serif}}
+  .bar,.rail{{display:none}} main.doc{{display:block;max-width:none;padding:0}} .col{{max-width:none}}
+  .top{{padding:0}} .top p{{font-size:11pt;color:var(--text-dim);margin-top:4pt}} h1{{font-size:24pt}}
+  .how{{padding:6pt 10pt;margin-top:8pt;font-size:9.5pt;max-width:none}} .how li,p,li{{color:var(--text)}}
+  .song{{margin-top:11pt;padding-top:8pt;border-top:1.2pt solid var(--text)}} .song h2{{font-size:13pt}} .song .by{{margin:1pt 0 5pt;font-size:9.5pt}}
+  .song h3{{font-size:8.5pt;margin:5pt 0 4pt}} .chips{{margin-bottom:3pt}} .chips li{{font-size:8.5pt;padding:1pt 5pt}}
+  .bars{{max-width:330pt;gap:4pt}} .g{{padding:5pt 2pt 4pt}} .g b{{font-size:10pt;margin-top:1pt}} .g span{{font-size:7.6pt}} .g em{{font-size:7.6pt}}
+  .hand{{width:36px;height:43px}} .small{{font-size:8.5pt}}
+  footer{{margin-top:12pt;padding-top:6pt;font-size:8pt}}
+}}
+</style></head><body>
+{BAR('songs')}
+<main class="doc">
+<nav class="rail" aria-label="Songs"><b>Songs</b>{rail}</nav>
+<div class="col">
+<div class="top"><h1>Hand Chords songbook</h1>
+<p>Ten well-known songs written out as left-hand shapes. Each card is one bar.</p></div>
+<div class="how"><ol>
+<li>Set <b>Key</b> and <b>Scale</b> in the device to the values shown for the song.</li>
+<li>Hold one finger up on the right hand to play plain chords, and keep it there.</li>
+<li>Change the left hand to the next shape just before each bar starts.</li>
+</ol></div>
+<p class="small" style="margin-top:12px;max-width:68ch">These are the main chord loops, simplified to the seven chords the device plays. They carry the song well enough to sing over, and leave out passing chords, melody and words.</p>
+{songs}
+{FOOT}
+</div></main></body></html>"""
+
 os.makedirs(f"{ROOT}/site", exist_ok=True)
 open(f"{ROOT}/site/index.html", "w").write(SITE)
 open(f"{ROOT}/site/tutorial.html", "w").write(tutorial(IMG_WEB))
 open(f"{ROOT}/docs/tutorial.print.html", "w").write(tutorial(IMG_PRINT))
+open(f"{ROOT}/site/songs.html", "w").write(songbook(False))
+open(f"{ROOT}/docs/songbook.print.html", "w").write(songbook(True))
 shutil.copyfile(f"{ROOT}/device/handchords.html", f"{ROOT}/site/demo.html")
 print("ok")

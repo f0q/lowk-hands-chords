@@ -1,3 +1,4 @@
 .DS_Store
 __pycache__/
-docs/tutorial.print.html
+docs/*.print.html
+HANDOFF.md
