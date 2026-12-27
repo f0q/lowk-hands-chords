@@ -26,8 +26,13 @@ def hand(T, I, M, R, P, side, size=60):
         '<rect class="hp" x="13.5" y="39" width="34" height="27"/>',
     ]
     flip = ' transform="translate(60,0) scale(-1,1)"' if side == "L" else ""
-    return (f'<svg class="hand" width="{size}" height="{size*72//60}" viewBox="0 0 60 72" aria-hidden="true">'
-            f'<g{flip}>{"".join(parts)}</g></svg>')
+    g = f'<g{flip}>{"".join(parts)}</g>'
+    if size is None: return g
+    return f'<svg class="hand" width="{size}" height="{size*72//60}" viewBox="0 0 60 72" aria-hidden="true">{g}</svg>'
+
+def use(ref, size):
+    """A pictogram drawn once in <defs> and referenced, to keep long pages small."""
+    return f'<svg class="hand" width="{size}" height="{size*72//60}" aria-hidden="true"><use href="#{ref}"/></svg>'
 
 LEFT = [  # T I M R P, numeral, C major, A minor, how
     ((0,1,0,0,0), "I",   "C",    "Am",   "1 finger"),
@@ -212,7 +217,7 @@ ol.steps{{margin:0;padding-left:22px}} ol.steps li{{margin-bottom:8px;max-width:
 <li>Drag <b>Hand Chords</b> onto a MIDI track and put an instrument after it.</li>
 <li>Press <b>Start</b>, or <b>Float</b> for a window that stays on top, and allow the camera.</li>
 </ol>
-<p class="dim" style="margin-top:12px">The <a href="tutorial.html">tutorial</a> has every gesture, a first exercise and fixes for common problems. The <a href="songs.html">songbook</a> has ten songs written out as hand shapes. PDF copies of both are in the download.</p>
+<p class="dim" style="margin-top:12px">The <a href="tutorial.html">tutorial</a> has every gesture, a first exercise and fixes for common problems. The <a href="songs.html">songbook</a> has ten songs written out for both hands, each in a simple and a fuller version. PDF copies of both are in the download.</p>
 </div>
 <div>
 <h2>You need</h2>
@@ -391,48 +396,101 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 NOTE = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']
 SCALES = {"Major": [0,2,4,5,7,9,11], "Minor": [0,2,3,5,7,8,10]}
 ROMAN = ['I','II','III','IV','V','VI','VII']
-def chord(key, scale, deg):
-    """Name and numeral of scale degree deg (1-7), spelled with sharps like the device."""
+def chord(key, scale, deg, voicing=1):
+    """Name and numeral of scale degree deg (1-7) in a voicing (1 triad, 2 first inversion,
+    3 seventh, 4 ninth), spelled with sharps exactly like the device does."""
     sc = SCALES[scale]; k = NOTE.index(key); d = deg - 1
     sp = lambda i: sc[i % 7] + 12 * (i // 7)
-    r, t, f = sp(d), sp(d + 2), sp(d + 4)
-    third, fifth = t - r, f - r
-    q = "dim" if (third, fifth) == (3, 6) else ("m" if third == 3 else "")
+    r, t, f, sv = sp(d), sp(d + 2), sp(d + 4), sp(d + 6)
+    third, fifth, sev = t - r, f - r, sv - r
+    dim = (third, fifth) == (3, 6)
+    root = NOTE[(k + r) % 12]
+    if voicing <= 2:
+        name = root + ("dim" if dim else ("m" if third == 3 else ""))
+        if voicing == 2: name += "/" + NOTE[(k + t) % 12]
+    else:
+        nine = voicing == 4
+        if dim: suf = "m7b5"
+        elif third == 4: suf = ("maj9" if nine else "maj7") if sev == 11 else ("9" if nine else "7")
+        else: suf = ("m9" if nine else "m7") if sev == 10 else "m(maj7)"
+        name = root + suf
     rn = ROMAN[d].lower() if third == 3 else ROMAN[d]
-    return NOTE[(k + r) % 12] + q, rn + ("°" if q == "dim" else "")
+    return name, rn + ("°" if dim else "")
 
-# Main chord loops only, simplified to the device's seven chords. Lines are bars, one chord each.
+RH = {1: (0,1,0,0,0), 2: (0,1,1,0,0), 3: (0,1,1,1,0), 4: (0,1,1,1,1)}
+RH_TEXT = {1: "1 finger", 2: "2 fingers", 3: "3 fingers", 4: "4 fingers"}
+
+# Main chord loops only, simplified to the device's seven chords. One entry per bar.
+# Simple: the left-hand degree, right hand holds one finger.
+# Fuller: (degree, right-hand voicing, bass note with the thumb) per bar. These are arrangements
+# for this instrument, not transcriptions.
 SONGS = [
-    ("Let It Be", "The Beatles", "C", "Major", "", [("Verse and chorus", [1,5,6,4, 1,5,4,1])]),
-    ("Stand by Me", "Ben E. King", "A", "Major", "", [("All the way through", [1,1,6,6, 4,5,1,1])]),
-    ("No Woman, No Cry", "Bob Marley and the Wailers", "C", "Major", "", [("Chorus", [1,5,6,4])]),
-    ("With or Without You", "U2", "D", "Major", "", [("All the way through", [1,5,6,4])]),
-    ("Zombie", "The Cranberries", "E", "Minor", "", [("All the way through", [1,6,3,7])]),
-    ("Perfect", "Ed Sheeran", "G#", "Major", "The song is in A flat, which the device calls G#.", [("Verse", [1,6,4,5])]),
-    ("Riptide", "Vance Joy", "C#", "Major", "The song is in D flat, which the device calls C#.", [("Verse and chorus", [6,5,1,1])]),
-    ("Knockin' on Heaven's Door", "Bob Dylan", "G", "Major", "", [("All the way through", [1,5,2,2, 1,5,4,4])]),
-    ("Don't Stop Believin'", "Journey", "E", "Major", "", [("Verse", [1,5,6,4, 1,5,3,4])]),
-    ("Counting Stars", "OneRepublic", "C#", "Minor", "", [("Verse and chorus", [1,3,7,6])]),
+    ("Let It Be", "The Beatles", "C", "Major", "", "Verse and chorus",
+     [1,5,6,4, 1,5,4,1],
+     [(1,1,1),(5,1,0),(6,3,0),(4,3,0), (1,1,1),(5,1,0),(4,2,0),(1,1,0)],
+     "A bass note under the first chord of each line, sevenths on Am and F, and F turned over so the last line walks down."),
+    ("Stand by Me", "Ben E. King", "A", "Major", "", "All the way through",
+     [1,1,6,6, 4,5,1,1],
+     [(1,1,1),(1,1,0),(6,3,0),(6,3,0), (4,3,0),(5,3,0),(1,1,1),(1,1,0)],
+     "Sevenths on F#m, D and E. The thumb adds a low A where the bass line lands."),
+    ("No Woman, No Cry", "Bob Marley and the Wailers", "C", "Major", "", "Chorus",
+     [1,5,6,4],
+     [(1,1,1),(5,2,0),(6,3,0),(4,3,0)],
+     "G turned over to G/B so the bass steps down from C to A, then sevenths on Am and F."),
+    ("With or Without You", "U2", "D", "Major", "", "All the way through",
+     [1,5,6,4],
+     [(1,1,1),(5,2,0),(6,3,0),(4,3,0)],
+     "The same idea a tone higher: a low D, A/C# as the stepping stone, then Bm7 and Gmaj7."),
+    ("Zombie", "The Cranberries", "E", "Minor", "", "All the way through",
+     [1,6,3,7],
+     [(1,1,1),(6,3,0),(3,1,0),(7,2,0)],
+     "A low E under the first chord, a seventh on C, and D turned over to D/F#."),
+    ("Perfect", "Ed Sheeran", "G#", "Major", "The song is in A flat, which the device calls G#.", "Verse",
+     [1,6,4,5],
+     [(1,1,1),(6,3,0),(4,3,0),(5,3,0)],
+     "Sevenths on every chord after the first, ending on D#7 to pull back to the start."),
+    ("Riptide", "Vance Joy", "C#", "Major", "The song is in D flat, which the device calls C#.", "Verse and chorus",
+     [6,5,1,1],
+     [(6,3,0),(5,1,0),(1,1,1),(1,3,0)],
+     "A seventh on the minor chord, a low C# when the loop comes home, then C#maj7 for the last bar."),
+    ("Knockin' on Heaven's Door", "Bob Dylan", "G", "Major", "", "All the way through",
+     [1,5,2,2, 1,5,4,4],
+     [(1,1,1),(5,1,0),(2,3,0),(2,3,0), (1,1,1),(5,1,0),(4,3,0),(4,1,0)],
+     "A low G at the start of each line, Am7 in the first line and Cmaj7 falling to plain C in the second."),
+    ("Don't Stop Believin'", "Journey", "E", "Major", "", "Verse",
+     [1,5,6,4, 1,5,3,4],
+     [(1,1,1),(5,1,0),(6,3,0),(4,1,0), (1,1,1),(5,1,0),(3,3,0),(4,3,0)],
+     "A low E at the start of each line and sevenths on the minor chords. The last A becomes Amaj7."),
+    ("Counting Stars", "OneRepublic", "C#", "Minor", "", "Verse and chorus",
+     [1,3,7,6],
+     [(1,3,0),(3,1,0),(7,1,0),(6,3,0)],
+     "Sevenths on the first and last chord of the loop."),
 ]
-def song_html(n, title, artist, key, scale, note, parts):
-    out = [f'<section class="song" id="song{n}"><h2>{title}</h2><p class="by">{artist}</p>',
-           f'<ul class="chips"><li>Key {key}</li><li>Scale {scale}</li><li>Right hand: 1 finger</li></ul>']
+def bar(key, scale, d, v, bass):
+    name, rn = chord(key, scale, d, v)
+    rh = (bass,) + RH[v][1:]
+    return (f'<div class="g"><div class="hh">{use("L%d" % d, 40)}{use("R%d%d" % (v, bass), 40)}</div><b>{name}</b>'
+            f'<span class="lt">{LEFT[d-1][4]}</span><span class="rt">{RH_TEXT[v]}{" + thumb" if bass else ""}</span><em>{rn}</em></div>')
+
+def song_html(n, title, artist, key, scale, note, part, simple, fuller, what):
+    out = [f'<section class="song" id="song{n}"><h2>{title}</h2><p class="by">{artist}. {part}.</p>',
+           f'<ul class="chips"><li>Key {key}</li><li>Scale {scale}</li></ul>']
     if note: out.append(f'<p class="small">{note}</p>')
-    for label, degs in parts:
-        cards = "".join(
-            f'<div class="g">{hand(*LEFT[d-1][0], "L", 46)}<b>{chord(key, scale, d)[0]}</b><span>{LEFT[d-1][4]}</span><em>{chord(key, scale, d)[1]}</em></div>'
-            for d in degs)
-        out.append(f'<h3>{label}</h3><div class="grid bars">{cards}</div>')
+    out.append('<h3>Simple</h3><div class="grid bars">' + "".join(bar(key, scale, d, 1, 0) for d in simple) + '</div>')
+    out.append(f'<h3>Fuller</h3><p class="what">{what}</p><div class="grid bars">' + "".join(bar(key, scale, *x) for x in fuller) + '</div>')
     out.append('</section>')
     return "".join(out)
 
 def songbook(print_mode):
+    defs = "".join(f'<symbol id="L{d}" viewBox="0 0 60 72">{hand(*LEFT[d-1][0], "L", None)}</symbol>' for d in range(1, 8))
+    defs += "".join(f'<symbol id="R{v}{b}" viewBox="0 0 60 72">{hand(b, *RH[v][1:], "R", None)}</symbol>' for v in RH for b in (0, 1))
+    defs = f'<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>{defs}</defs></svg>'
     songs = "".join(song_html(i + 1, *sg) for i, sg in enumerate(SONGS))
     rail = "".join(f'<a href="#song{i+1}">{sg[0]}</a>' for i, sg in enumerate(SONGS))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hand Chords songbook</title>
-<meta name="description" content="Ten well-known songs written out as hand shapes for Hand Chords, with the key and scale to set.">
+<meta name="description" content="Ten well-known songs written out as two-hand shapes for Hand Chords, in a simple and a fuller version, with the key and scale to set.">
 <style>{CSS}
 main.doc{{max-width:1080px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:56px;align-items:start}}
 .rail{{position:sticky;top:20px;padding-top:52px;font:13px/1.35 var(--mono)}}
@@ -445,9 +503,13 @@ main.doc{{max-width:1080px;display:grid;grid-template-columns:200px minmax(0,1fr
 .how ol{{margin:0;padding-left:20px}} .how li{{margin-bottom:4px}}
 .song{{margin-top:44px;padding-top:20px;border-top:1px solid var(--line-faint);break-inside:avoid}}
 .song h2{{margin:0;color:var(--text)}} .song .by{{color:var(--text-dim);margin:2px 0 12px}}
-.song h3{{color:var(--text-dim);font-weight:400;font-size:13px;margin:14px 0 8px}}
+.song h3{{color:var(--text);font-size:14px;margin:18px 0 8px}}
+.song .what{{color:var(--text-dim);font-size:15px;max-width:60ch;margin:0 0 10px}}
+.hh{{display:flex;justify-content:center;gap:2px}} .hh .hand{{margin:0}}
+.g .lt{{color:var(--accent-2)}} .g .rt{{color:var(--func)}}
+.key{{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 0;font-size:15px}} .key b{{font-family:var(--mono)}} .key .l b{{color:var(--accent-2)}} .key .r b{{color:var(--func)}}
 .song .chips{{margin-bottom:8px}}
-.bars{{grid-template-columns:repeat(4,minmax(0,1fr));max-width:520px}}
+.bars{{grid-template-columns:repeat(4,minmax(0,1fr));max-width:600px}}
 @media (max-width:860px){{main.doc{{grid-template-columns:1fr;gap:0}} .rail{{position:static;padding-top:26px;columns:2}} .rail b{{column-span:all}}}}
 @page{{size:A4;margin:13mm 15mm 12mm}}
 @media print{{
@@ -458,24 +520,27 @@ main.doc{{max-width:1080px;display:grid;grid-template-columns:200px minmax(0,1fr
   .top{{padding:0}} .top p{{font-size:11pt;color:var(--text-dim);margin-top:4pt}} h1{{font-size:24pt}}
   .how{{padding:6pt 10pt;margin-top:8pt;font-size:9.5pt;max-width:none}} .how li,p,li{{color:var(--text)}}
   .song{{margin-top:11pt;padding-top:8pt;border-top:1.2pt solid var(--text)}} .song h2{{font-size:13pt}} .song .by{{margin:1pt 0 5pt;font-size:9.5pt}}
-  .song h3{{font-size:8.5pt;margin:5pt 0 4pt}} .chips{{margin-bottom:3pt}} .chips li{{font-size:8.5pt;padding:1pt 5pt}}
-  .bars{{max-width:330pt;gap:4pt}} .g{{padding:5pt 2pt 4pt}} .g b{{font-size:10pt;margin-top:1pt}} .g span{{font-size:7.6pt}} .g em{{font-size:7.6pt}}
-  .hand{{width:36px;height:43px}} .small{{font-size:8.5pt}}
+  .song h3{{font-size:9pt;margin:6pt 0 3pt}} .song .what{{font-size:8.8pt;margin:0 0 4pt;max-width:none}} .key{{font-size:9.5pt;margin-top:6pt}} .chips{{margin-bottom:3pt}} .chips li{{font-size:8.5pt;padding:1pt 5pt}}
+  .bars{{max-width:380pt;gap:4pt}} .g{{padding:5pt 2pt 4pt}} .g b{{font-size:10pt;margin-top:1pt}} .g span{{font-size:7.6pt}} .g em{{font-size:7.6pt}}
+  .hand{{width:30px;height:36px}} .small{{font-size:8.5pt}}
   footer{{margin-top:12pt;padding-top:6pt;font-size:8pt}}
 }}
 </style></head><body>
 {BAR('songs')}
+{defs}
 <main class="doc">
 <nav class="rail" aria-label="Songs"><b>Songs</b>{rail}</nav>
 <div class="col">
 <div class="top"><h1>Hand Chords songbook</h1>
-<p>Ten well-known songs written out as left-hand shapes. Each card is one bar.</p></div>
+<p>Ten well-known songs written out as hand shapes, each in a simple and a fuller version. One card is one bar.</p></div>
 <div class="how"><ol>
 <li>Set <b>Key</b> and <b>Scale</b> in the device to the values shown for the song.</li>
-<li>Hold one finger up on the right hand to play plain chords, and keep it there.</li>
-<li>Change the left hand to the next shape just before each bar starts.</li>
-</ol></div>
-<p class="small" style="margin-top:12px;max-width:68ch">These are the main chord loops, simplified to the seven chords the device plays. They carry the song well enough to sing over, and leave out passing chords, melody and words.</p>
+<li>Start with <b>Simple</b>: the right hand keeps one finger up and only the left hand changes.</li>
+<li>Move to <b>Fuller</b> when that is steady: now the right hand changes too, for sevenths, turned-over chords and bass notes.</li>
+<li>Change shape just before each bar starts.</li>
+</ol>
+<div class="key"><span class="l"><b>Pink</b> is the left hand: which chord.</span><span class="r"><b>Green</b> is the right hand: how it is played.</span></div></div>
+<p class="small" style="margin-top:12px;max-width:68ch">These are the main chord loops, simplified to the seven chords the device plays, without melody or words. The fuller versions are arrangements made for this instrument, not transcriptions of the records.</p>
 {songs}
 {FOOT}
 </div></main></body></html>"""
