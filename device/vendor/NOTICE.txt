@@ -1,0 +1,5 @@
+The files in this folder are MediaPipe Tasks Vision 0.10.14 (@mediapipe/tasks-vision)
+and the MediaPipe Hand Landmarker model, copyright Google LLC, licensed under the
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Source: https://github.com/google-ai-edge/mediapipe
+They are unmodified and are loaded by handchords.html to track hands on your computer.

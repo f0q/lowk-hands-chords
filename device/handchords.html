@@ -161,7 +161,7 @@ let midiOut = null, landmarker = null, stream = null, AR = 4/3, isFloat = false;
 let held = new Set(), curDeg = null, curFlip = false, cur = null;
 let cand = 'off', candT = 0, live = 'off', lastR = -1e9, level = 0.6;
 let lastCC11 = -1, lastCC74 = -1, lastVT = -1, frames = 0, fps = 0, fpsT = 0;
-let prefs = {};
+let prefs = {}, trackSrc = 'none';
 
 function status(t, err, show){ const s = $('status'); s.textContent = t; s.className = (err ? 'err ' : '') + (err || show ? 'show' : ''); }
 
@@ -252,7 +252,7 @@ function process(lms, now){
   frames++;
   if (now-fpsT > 1000){
     fps = Math.round(frames*1000/(now-fpsT)); frames = 0; fpsT = now;
-    status(fps + ' fps' + ((inMax || !midiOut) ? '' : ' · MIDI: ' + midiOut.name) +
+    status(fps + ' fps' + (trackSrc === 'offline' ? ' · offline' : '') + ((inMax || !midiOut) ? '' : ' · MIDI: ' + midiOut.name) +
       (curDeg === null ? ' · left hand: 1-5 fingers' : (!R ? ' · right hand: open fingers' : '')));
   }
 }
@@ -316,7 +316,7 @@ function draw(L, R, c){
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = cur ? C.text : C.dim; ctx.font = '700 ' + (30*s) + 'px ' + FONT; ctx.fillText(name, x+pad, y+29*s);
     ctx.fillStyle = cur ? C.accent2 : C.dim; ctx.font = '700 ' + (11*s) + 'px ' + FONT; ctx.fillText(sub, x+pad, y+41*s);
-    chip(fps + ' fps', W-14*s, H-21*s, s, C.dim, true);
+    chip(fps + ' fps' + (trackSrc === 'offline' ? ' offline' : ''), W-14*s, H-21*s, s, C.dim, true);
   }
 }
 
@@ -441,13 +441,21 @@ async function startLive(){
   catch (e){ status('Camera blocked: ' + e.name + '. ' + e.message, true); return; }
 
   status('Loading hand tracking…', false, true);
-  try {
-    const mp = await import(MP + '/vision_bundle.mjs');
-    const files = await mp.FilesetResolver.forVisionTasks(MP + '/wasm');
-    const make = delegate => mp.HandLandmarker.createFromOptions(files, {
-      baseOptions:{ modelAssetPath:MODEL, delegate }, runningMode:'VIDEO', numHands:2 });
-    try { landmarker = await make('GPU'); } catch (e){ landmarker = await make('CPU'); }
-  } catch (e){ status('Tracking failed to load (needs internet): ' + e.message, true); }
+  // Tracking files: first the copies shipped next to this page (works offline), then the internet.
+  const tries = [['./vendor', './vendor/hand_landmarker.task', 'offline'], ['./vendor', MODEL, 'online model'], [MP, MODEL, 'online']];
+  let lastErr = null;
+  for (const [base, model, label] of tries){
+    try {
+      const mp = await import(base + '/vision_bundle.mjs');
+      const files = await mp.FilesetResolver.forVisionTasks(base + '/wasm');
+      const make = delegate => mp.HandLandmarker.createFromOptions(files, {
+        baseOptions:{ modelAssetPath:model, delegate }, runningMode:'VIDEO', numHands:2 });
+      try { landmarker = await make('GPU'); } catch (e){ landmarker = await make('CPU'); }
+      trackSrc = label; break;
+    } catch (e){ lastErr = e; }
+  }
+  if (!landmarker) status('Tracking failed to load: ' + (lastErr && lastErr.message || 'unknown error'), true);
+  $('status').title = 'tracking: ' + trackSrc + ' · page: ' + location.href;
   loop();
 }
 main();

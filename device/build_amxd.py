@@ -10,8 +10,8 @@ import json, struct, os, sys, urllib.parse
 
 here = os.path.dirname(os.path.abspath(__file__))
 HELP_URL = "https://hchords.lowk.cc/tutorial.html"
-# Fallback only: absolute location on the author's Mac, used if the portable
-# "readfile handchords.html" lookup (same folder as the device) finds nothing.
+# Last resort only: absolute location on the author's Mac. The portable ways come first:
+# "readfile handchords.html" (Max search path), then the device's own folder asked from thispatcher.
 dev_dir = sys.argv[1] if len(sys.argv) > 1 else "/Users/jams/Music/Ableton/User Library/HandChords"
 fallback = "file://" + urllib.parse.quote(dev_dir + "/handchords.html")
 
@@ -98,9 +98,17 @@ msg(32, "open", 640, 200, 40)
 obj(8, "delay 300", 2, ["bang"], 150, 200, 60)
 msg(9, "script send web readfile handchords.html", 150, 240, 230)
 msg(33, "script send fweb readfile handchords.html", 420, 240, 230)
+# 2nd try, 2.5 s later if the page has not said "ready": ask Max for this device's folder and load by full path
 obj(10, "delay 2500", 2, ["bang"], 700, 200, 65)
-msg(11, "script send web url " + fallback, 700, 240, 200)
-msg(34, "script send fweb url " + fallback, 700, 270, 200)
+msg(40, "path", 700, 240, 34)
+obj(41, "route path", 1, ["", ""], 760, 300, 70)
+obj(42, "sprintf symout %s/handchords.html", 1, [""], 760, 330, 190)
+obj(43, "prepend script send web readfile", 1, [""], 760, 360, 190)
+obj(44, "prepend script send fweb readfile", 1, [""], 960, 360, 195)
+# 3rd try (author's Mac only), 5 s after the 2nd
+obj(45, "delay 5000", 2, ["bang"], 1000, 200, 65)
+msg(11, "script send web url " + fallback, 1000, 240, 200)
+msg(34, "script send fweb url " + fallback, 1000, 270, 200)
 msg(12, "stop", 800, 170, 34)
 
 # Stop: silence, cancel the fallback, delete both views (camera is released), close the window
@@ -135,8 +143,11 @@ wire(36, 0, 32, 0); wire(32, 0, 24, 0); wire(36, 0, 31, 0); wire(31, 0, 25, 0)
 wire(24, 0, 25, 0)
 # load + fallback
 wire(8, 0, 10, 0); wire(8, 0, 9, 0); wire(8, 0, 33, 0); wire(9, 0, 13, 0); wire(33, 0, 25, 0)
-wire(10, 0, 11, 0); wire(10, 0, 34, 0); wire(11, 0, 13, 0); wire(34, 0, 25, 0)
-wire(16, 2, 12, 0); wire(12, 0, 10, 0); wire(12, 0, 8, 0)
+wire(10, 0, 45, 0); wire(10, 0, 40, 0); wire(40, 0, 13, 0)
+wire(13, 0, 41, 0); wire(13, 1, 41, 0); wire(41, 0, 42, 0)
+wire(42, 0, 43, 0); wire(43, 0, 13, 0); wire(42, 0, 44, 0); wire(44, 0, 25, 0)
+wire(45, 0, 11, 0); wire(45, 0, 34, 0); wire(11, 0, 13, 0); wire(34, 0, 25, 0)
+wire(16, 2, 12, 0); wire(12, 0, 10, 0); wire(12, 0, 8, 0); wire(12, 0, 45, 0)
 obj(37, "t b", 1, ["bang"], 860, 110, 30); msg(38, "stop", 860, 140, 34); wire(37, 0, 38, 0); wire(38, 0, 35, 0); wire(38, 0, 36, 0)
 # Stop
 wire(4, 0, 14, 0)

@@ -10,7 +10,7 @@ Website: https://hchords.lowk.cc · Tutorial: [online](https://hchords.lowk.cc/t
 
 - Ableton Live with Max for Live (Suite, or Standard with the Max for Live add-on)
 - A webcam
-- An internet connection when you press Start (the tracking model is loaded from a CDN)
+- An internet connection when you press Start, until the tracking model is bundled (the library already is; see Known issues)
 - One device file for both macOS and Windows
 
 ## Install
@@ -59,8 +59,8 @@ The tutorial PDF is printed from `docs/tutorial.print.html` with headless Chrome
 ## Known issues
 
 - **One crash on Live 11.3.43 under Rosetta on Apple silicon (bundled Max 8.5.8, CEF 96)** with the first build, which created the browser view while the device loaded. The crash report shows a trap inside `cef_initialize`, called from `jweb` creation. It has not recurred since the view is created on Start, but the cause is not pinned down.
-- Loading the page depends on Max finding `handchords.html` next to the device. A release build should freeze the device so the page travels inside it.
-- The tracking library and model load from the internet. They should be bundled for offline use.
+- Loading the page depends on Max finding `handchords.html` next to the device: first by search path, then by asking Max for the device's folder. Windows is untested: `test/HandChords-Windows-test.zip` is a test kit with a one-page checklist.
+- Offline use is half done: the MediaPipe library ships in `device/vendor/`, and the page tries those files before the internet. The model file (`vendor/hand_landmarker.task`) is not in the repo yet, and whether Max's built-in browser may read local files this way is not confirmed. The fps line says `offline` when everything came from disk.
 - Finger detection thresholds, especially the thumb, are first guesses and need tuning on real hands.
 - CC 11 and CC 74 are not understood by every instrument.
 

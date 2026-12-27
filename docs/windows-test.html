@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hand Chords: Windows test</title><style>
+@page{size:A4;margin:11mm 14mm}
+body{font:9.6pt/1.38 "Liberation Sans",Arial,Helvetica,sans-serif;color:#0d1140;margin:0}
+h1{font:700 22pt "Liberation Mono","DejaVu Sans Mono",monospace;margin:0 0 3pt}
+h2{font:700 11.5pt "Liberation Mono","DejaVu Sans Mono",monospace;color:#c0177e;margin:10pt 0 4pt;padding-top:6pt;border-top:1.2pt solid #0d1140}
+p{margin:0 0 6pt} ol{margin:0 0 6pt;padding-left:16pt} li{margin-bottom:3pt}
+.sub{color:#4a5296;font-size:11pt;margin-bottom:8pt}
+table{border-collapse:collapse;width:100%;font-size:9.1pt}
+th,td{border:.7pt solid #c9cff0;padding:3.6pt 6pt;text-align:left;vertical-align:top}
+th{background:#f1f2fa;font:700 8.5pt "Liberation Mono",monospace;color:#4a5296}
+td.n{width:16pt;font-family:"Liberation Mono",monospace} td.box{width:62pt;white-space:nowrap;font-size:9pt}
+.fill td{height:15pt}
+</style></head><body>
+<h1>Hand Chords: Windows test</h1>
+<p class="sub">About 15 minutes. You need a Windows PC with a webcam, Ableton Live with Max for Live (Suite, or the free Live trial), and an internet connection.</p>
+
+<h2>Set up</h2>
+<ol>
+<li>Unzip <b>HandChords.zip</b>. Move the whole <b>HandChords</b> folder into your Ableton User Library (by default <i>Documents\Ableton\User Library</i>).</li>
+<li>Open Live. In the browser, open User Library, then HandChords, and drag <b>Hand Chords</b> onto an empty MIDI track.</li>
+<li>Put any instrument on the same track, after the device, and save the Live set before you go on.</li>
+</ol>
+
+<h2>Checks</h2>
+<table>
+<tr><th></th><th>Do this</th><th>You should see</th><th>Result</th></tr>
+<tr><td class="n">1</td><td>Look at the device after dragging it in.</td><td>Four buttons (Start, Float, Stop, Help) and a hint text. Live keeps running.</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">2</td><td>Press <b>Start</b>. Allow the camera if Windows asks.</td><td>Within about 10 seconds: your camera picture, mirrored, with CHORD and PLAY labels.</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">3</td><td>Wait for the line that shows "fps".</td><td>A number of frames per second. Write it down below. Note whether it says "offline".</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">4</td><td>Left hand in the left half: hold up 1, then 5 fingers. Right hand in the right half: hold up 1 finger.</td><td>Coloured outlines on both hands. The chord name changes (C, then G) and you hear the instrument.</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">5</td><td>Close the right hand into a fist.</td><td>The sound stops.</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">6</td><td>Press <b>Float</b>.</td><td>The picture moves to a separate window that stays in front of Live. Chords still play.</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">7</td><td>Press <b>Start</b> again.</td><td>The picture returns to the device and the window closes.</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">8</td><td>Press <b>Stop</b>.</td><td>Picture gone, camera light off, no hanging notes.</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">9</td><td>Press <b>Help</b>.</td><td>The tutorial opens in your web browser.</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">10</td><td>Save the set, close Live, open the set again.</td><td>Live opens normally and the device shows its four buttons.</td><td class="box">☐ yes ☐ no</td></tr>
+</table>
+
+<h2>Please send back</h2>
+<table class="fill">
+<tr><th style="width:38%">Windows version</th><td></td></tr>
+<tr><th>Live version (Help, About Live)</th><td></td></tr>
+<tr><th>Frames per second, and "offline" yes/no</th><td></td></tr>
+<tr><th>Any red or yellow message in the device</th><td></td></tr>
+</table>
+<p style="margin-top:8pt">If a check fails, a screenshot of the device helps most. If nothing appears after Start, also right-click the device's title bar, choose <b>Open Max Window</b>, and send a screenshot of that window. Hover the mouse over the "fps" line and send the small text that pops up.</p>
+<p>Send everything to the person who gave you this sheet. Source and issues: github.com/f0q/lowk-hands-chords</p>
+</body></html>
