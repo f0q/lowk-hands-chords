@@ -163,6 +163,11 @@ let held = new Set(), curDeg = null, curFlip = false, cur = null;
 let cand = 'off', candT = 0, live = 'off', lastR = -1e9, level = 0.6;
 let lastCC11 = -1, lastCC74 = -1, lastVT = -1, frames = 0, fps = 0, fpsT = 0;
 let prefs = {}, trackSrc = 'none';
+// Embedded in another page of the same site (never inside Max): report the chord being played, and take
+// the key and, with ?demo&ext, the shapes of the drawn hands from that page. Used by the play-along page.
+const framed = !inMax && window.parent !== window;
+let ext = /[?&]ext/.test(location.search) ? { l:'', r:'', tilt:0 } : null;
+function tell(m){ if (framed) try { window.parent.postMessage(m, location.origin); } catch (e){} }
 
 function status(t, err, show){ const s = $('status'); s.textContent = t; s.className = (err ? 'err ' : '') + (err || show ? 'show' : ''); }
 
@@ -234,7 +239,7 @@ function allOff(){ setChord([], 0); live = 'off'; cand = 'off'; }
 function cfg(){ return { key:+$('key').value, scale:$('scale').value, oct:+$('oct').value, level:$('level').value, cc:$('ccOn').checked }; }
 
 function apply(){
-  if (live === 'off'){ setChord([], 0); cur = null; $('chord').className = 'off'; return; }
+  if (live === 'off'){ setChord([], 0); cur = null; $('chord').className = 'off'; tell({ hc:'chord', deg:null }); return; }
   const [deg, flip, voicing, bass] = live.split('|').map(Number);
   const c = cfg();
   cur = buildChord(c.key, c.scale, c.oct, deg, !!flip, voicing, !!bass);
@@ -242,6 +247,7 @@ function apply(){
   setChord(cur.pitches, Math.max(1, Math.min(127, vel)));
   $('chord').textContent = cur.name; $('chord').className = '';
   $('roman').textContent = cur.roman; $('notes').textContent = cur.notes;
+  tell({ hc:'chord', deg, flip:!!flip, name:cur.name });
 }
 
 function process(lms, now){
@@ -326,8 +332,8 @@ function draw(L, R, c){
     ctx.strokeStyle = C.faint; ctx.lineWidth = 1; ctx.strokeRect(x+.5, top+.5, bw-1, bh-1);
   }
 
-  // floating window: the chord is written on the picture
-  if (isFloat){
+  // floating window: the chord is written on the picture (not when a page lays its own words over it)
+  if (isFloat && !ext){
     const name = cur ? cur.name : '--', pad = 8*s, bh = 46*s, y = H-bh-8*s, x = 14*s;
     ctx.font = '700 ' + (30*s) + 'px ' + FONT;
     const wName = ctx.measureText(name).width;
@@ -401,8 +407,10 @@ function load(){
 }
 
 // Demo mode (?demo): two drawn hands play I - V - vi - IV, no camera. ?demo&step=N holds one shape.
-function demoHand(cx, cy, u, f, side){
-  const k = side === 'L' ? 1 : -1, X = ox => cx + k*ox*u*0.75, Y = oy => cy + oy*u;
+// tilt (degrees, towards the right of the picture) leans the hand around its wrist.
+function demoHand(cx, cy, u, f, side, tilt){
+  const k = side === 'L' ? 1 : -1, a = k*(tilt || 0)*Math.PI/180, cs = Math.cos(a), sn = Math.sin(a);
+  const X = (ox, oy) => cx + k*(ox*cs - oy*sn)*u*0.75, Y = (ox, oy) => cy + (ox*sn + oy*cs)*u;
   const pts = [[0,0]];
   const th = f.T ? [[.28,-.12],[.45,-.30],[.66,-.42],[.84,-.52]] : [[.28,-.12],[.45,-.30],[.38,-.42],[.22,-.46]];
   th.forEach(p => pts.push(p));
@@ -411,7 +419,7 @@ function demoHand(cx, cy, u, f, side){
     if (f[n]) [.45,.75,1].forEach(t => pts.push([mx + mx*.12*t, my - len*t]));
     else [[0,-.12],[0,-.02],[0,.08]].forEach(o => pts.push([mx+o[0], my+o[1]]));
   });
-  return pts.map(p => ({ x: 1 - X(p[0]), y: Y(p[1]) }));   // raw camera coordinates are unmirrored
+  return pts.map(p => ({ x: 1 - X(p[0], p[1]), y: Y(p[0], p[1]) }));   // raw camera coordinates are unmirrored
 }
 function demo(){
   const F = s => ({ T:+s.includes('T'), I:+s.includes('I'), M:+s.includes('M'), R:+s.includes('R'), P:+s.includes('P') });
@@ -422,8 +430,8 @@ function demo(){
     n++;
     const step = hold ? +hold[1] : Math.floor(n/48);
     const bob = hold ? .5 : .5 + .5*Math.sin(n/20);
-    const L = demoHand(.26, .80, .36, F(LEFT[step % 4]), 'L');
-    const R = demoHand(.74, .86 - .26*bob, .36, F(RIGHT[Math.floor(step/4) % 2]), 'R');
+    const L = demoHand(.26, ext ? .68 : .80, .36, F(ext ? ext.l : LEFT[step % 4]), 'L', ext ? ext.tilt : 0);
+    const R = demoHand(.74, (ext ? .74 : .86) - (ext ? .12 : .26)*bob, .36, F(ext ? ext.r : RIGHT[Math.floor(step/4) % 2]), 'R');
     process([L, R], performance.now());
   }, 33);
 }
@@ -436,6 +444,15 @@ async function main(){
   $('ccOn').addEventListener('change', save);
   $('cam').addEventListener('change', () => startCam($('cam').value).catch(e => status('Camera: ' + e.name + ' ' + e.message, true)));
   window.addEventListener('pagehide', allOff);
+  if (framed){
+    window.addEventListener('message', e => {
+      const m = e.data;
+      if (e.origin !== location.origin || !m) return;
+      if (m.hc === 'set'){ $('key').value = m.key; $('scale').value = m.scale; if (live !== 'off') apply(); }
+      if (m.hc === 'shape' && ext) ext = { l:String(m.l || ''), r:String(m.r || ''), tilt:+m.tilt || 0 };
+    });
+    tell({ hc:'ready' });
+  }
   if (!inMax){
     $('snd').addEventListener('click', () => {
       const on = !(actx && actx.state === 'running');
@@ -448,10 +465,11 @@ async function main(){
       clearInterval(demoTimer); allOff(); curDeg = null; cur = null; $('chord').textContent = '--'; $('chord').className = 'off';
       $('roman').textContent = ''; $('notes').textContent = '';
       $('usecam').style.display = 'none';
+      tell({ hc:'live' });
       startLive();
     });
   }
-  if (DEMO){ status('demo'); demo(); if (!inMax && !HOLD) $('try').className = 'on'; return; }
+  if (DEMO){ status('demo'); $('cam').add(new Option('Drawn hands', '')); demo(); if (!inMax && !HOLD) $('try').className = 'on'; return; }
   if (!inMax) $('try').className = 'on', $('usecam').style.display = 'none';
   startLive();
 }

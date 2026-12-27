@@ -1,10 +1,24 @@
 # LOWK Hand Chords
 
+[![Hand Chords: play chords in Ableton Live with your hands](docs/img/social.png)](https://hchords.lowk.cc)
+
 A Max for Live MIDI device that turns hand gestures in front of your camera into MIDI chords for any instrument in Ableton Live. You see yourself in the device, your left hand picks the chord, and your right hand plays it.
 
-Website with a playable demo: https://hchords.lowk.cc · [Tutorial](https://hchords.lowk.cc/tutorial.html) ([PDF](docs/tutorial.pdf)) · [Songbook](https://hchords.lowk.cc/songs.html) ([PDF](docs/songbook.pdf))
+Website with a playable demo: https://hchords.lowk.cc · [Karaoke](https://hchords.lowk.cc/play.html) · [Tutorial](https://hchords.lowk.cc/tutorial.html) ([PDF](docs/tutorial.pdf)) · [Songbook](https://hchords.lowk.cc/songs.html) ([PDF](docs/songbook.pdf))
 
 **Status: early preview (v0.4).** For macOS and Windows.
+
+| In the device (**Start**) | In a window on top of Live (**Float**) |
+|---|---|
+| ![The device view: the picture with both hands outlined, the chord name and the settings](docs/img/device.png) | ![The floating window: a larger picture with the chord written on it](docs/img/float.png) |
+
+The pictures use drawn hands. In Live you see your camera, mirrored.
+
+## Karaoke
+
+[![The karaoke page: the words and chords of Greensleeves and the hand shapes laid over the picture](docs/img/play.png)](https://hchords.lowk.cc/play.html)
+
+[Karaoke](https://hchords.lowk.cc/play.html) runs the instrument in the browser and lays the words, the chords and the hand shapes of six public-domain songs over the picture. Drawn hands can play the song for you, or you turn on your camera and the words move on when your hands play the right chord.
 
 ## Requirements
 
@@ -44,6 +58,7 @@ camera -> jweb page (MediaPipe Hand Landmarker, in-browser) -> gesture logic -> 
 - `device/Hand Chords.amxd` is a small Max patch with Start, Float, Stop and Help buttons. The browser view (`jweb`) is not saved in the patch. It is scripted in when you press Start (inside the device) or Float (inside a floating subpatcher window) and deleted on Stop, so loading the device or a Live set never starts the embedded browser or the camera.
 - The camera choice and settings are kept in the page's local storage. Without a saved choice, phone cameras (Continuity Camera) are skipped.
 - Opened in a normal browser, the same page plays a small built-in synth, so it can be tried without Live. With `?demo` it runs two drawn hands and no camera until you press Use my camera. The website's opening is this page.
+- Framed inside another page of the same site, the page reports each chord it plays with `postMessage` and takes the key (and, with `?demo&ext`, the shapes of the drawn hands) from that page. The karaoke page is built on this. None of it runs inside Max.
 - `device/build_amxd.py` generates the `.amxd` from Python, so the patch is reviewable as text.
 - A gesture must be stable for 80 ms before it plays. The right hand may drop out for 250 ms before notes stop.
 
@@ -51,10 +66,12 @@ camera -> jweb page (MediaPipe Hand Landmarker, in-browser) -> gesture logic -> 
 
 ```
 python3 device/build_amxd.py          # writes device/Hand Chords.amxd
-python3 docs/make_docs.py             # writes site/index.html, site/tutorial.html, site/demo.html, docs/tutorial.print.html
+python3 docs/make_docs.py             # writes the site pages (index, play, tutorial, songs, demo, favicon) and docs/*.print.html
+python3 docs/make_images.py           # retakes the pictures in docs/img (needs Google Chrome and Pillow)
+python3 docs/make_release.py          # prints the PDFs with headless Chrome and builds site/HandChords.zip and the test kit
 ```
 
-The tutorial PDF is printed from `docs/tutorial.print.html` with headless Chrome. `site/demo.html` is a copy of the device page; with `?demo` it plays drawn hands.
+`site/demo.html` is a copy of the device page; with `?demo` it plays drawn hands.
 
 ## Known issues
 

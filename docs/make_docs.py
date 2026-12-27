@@ -5,12 +5,20 @@ and the print version of the tutorial (docs/tutorial.print.html -> tutorial.pdf)
 Look: LOWK (navy, pink, lime, monospace headings, square corners, hard shadows).
 The hero of the site is the device page itself, running in demo mode.
 """
-import os, shutil
+import os, shutil, re, json
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = "https://github.com/f0q/lowk-hands-chords"
 DOWNLOAD_URL = REPO + "/raw/main/site/HandChords.zip"      # binary uploads to the host are not automated yet
 IMG_WEB = "https://raw.githubusercontent.com/f0q/lowk-hands-chords/main/docs/img/"
 IMG_PRINT = "file://" + ROOT + "/docs/img/"
+SITE_URL = "https://hchords.lowk.cc/"
+
+def META(title, desc, page=""):
+    """Favicon and link-preview tags, the same on every page."""
+    return (f'<link rel="icon" href="favicon.svg" type="image/svg+xml">\n'
+            f'<meta property="og:type" content="website"><meta property="og:url" content="{SITE_URL}{page}">\n'
+            f'<meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">\n'
+            f'<meta property="og:image" content="{IMG_WEB}social.png"><meta name="twitter:card" content="summary_large_image">')
 
 def hand(T, I, M, R, P, side, size=60):
     """Finger pictogram. Drawn as a right hand in the mirror view; flipped for the left hand."""
@@ -115,7 +123,7 @@ footer{border-top:1px solid var(--line-faint);margin-top:72px;padding-top:20px;f
 
 BAR = lambda here: f"""<header class="bar"><div>
 <a class="mark" href="./">LOWK <i>hands</i></a>
-<nav><a href="{DOWNLOAD_URL}">Download</a><a href="tutorial.html"{' class="here"' if here == 'tutorial' else ''}>Tutorial</a><a href="songs.html"{' class="here"' if here == 'songs' else ''}>Songbook</a><a href="{REPO}">GitHub</a></nav>
+<nav><a href="{DOWNLOAD_URL}">Download</a><a href="play.html"{' class="here"' if here == 'play' else ''}>Karaoke</a><a href="tutorial.html"{' class="here"' if here == 'tutorial' else ''}>Tutorial</a><a href="songs.html"{' class="here"' if here == 'songs' else ''}>Songbook</a><a href="{REPO}">GitHub</a></nav>
 </div></header>"""
 
 FOOT = f"""<footer>Free for non-commercial use under the PolyForm Noncommercial 1.0.0 license. Hand tracking by MediaPipe runs on your computer, and the camera picture is not uploaded. Source and issues on <a href="{REPO}">GitHub</a>. A <a href="https://lowk.cc">LOWK</a> project.</footer>"""
@@ -139,6 +147,7 @@ SITE = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hand Chords: play chords in Ableton Live with your hands</title>
 <meta name="description" content="A free Max for Live device that turns hand gestures in front of your camera into MIDI chords for any instrument in Ableton Live. Try it in the browser.">
+{META("Hand Chords: play chords in Ableton Live with your hands", "A free Max for Live device that turns hand gestures in front of your camera into MIDI chords for any instrument in Ableton Live. Try it in the browser.")}
 <style>{CSS}
 .open{{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;align-items:end;padding:44px 0 26px}}
 .open p{{font-size:19px;color:#dfe4ff;max-width:34em;margin:12px 0 0}}
@@ -217,7 +226,7 @@ ol.steps{{margin:0;padding-left:22px}} ol.steps li{{margin-bottom:8px;max-width:
 <li>Drag <b>Hand Chords</b> onto a MIDI track and put an instrument after it.</li>
 <li>Press <b>Start</b>, or <b>Float</b> for a window that stays on top, and allow the camera.</li>
 </ol>
-<p class="dim" style="margin-top:12px">The <a href="tutorial.html">tutorial</a> has every gesture, a first exercise and fixes for common problems. The <a href="songs.html">songbook</a> has ten songs written out for both hands, each in a simple and a fuller version. PDF copies of both are in the download.</p>
+<p class="dim" style="margin-top:12px">The <a href="tutorial.html">tutorial</a> has every gesture, a first exercise and fixes for common problems. The <a href="songs.html">songbook</a> has ten songs written out for both hands, each in a simple and a fuller version. PDF copies of both are in the download. To sing while you play, <a href="play.html">Karaoke</a> puts the words of six old songs and the hand shapes over your camera picture and follows your hands.</p>
 </div>
 <div>
 <h2>You need</h2>
@@ -237,6 +246,8 @@ def tutorial(img):
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hand Chords tutorial</title>
+<meta name="description" content="How to play chords in Ableton Live with your hands: setup, every gesture, a first exercise and fixes.">
+{META("Hand Chords tutorial", "How to play chords in Ableton Live with your hands: setup, every gesture, a first exercise and fixes.", "tutorial.html")}
 <style>{CSS}
 main.doc{{max-width:1080px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:56px;align-items:start}}
 .rail{{position:sticky;top:20px;padding-top:52px;font:13px/1.35 var(--mono)}}
@@ -396,18 +407,21 @@ ol,ul{{margin:0 0 14px;padding-left:22px}} li{{margin-bottom:6px}}
 NOTE = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']
 SCALES = {"Major": [0,2,4,5,7,9,11], "Minor": [0,2,3,5,7,8,10]}
 ROMAN = ['I','II','III','IV','V','VI','VII']
-def chord(key, scale, deg, voicing=1):
+def chord(key, scale, deg, voicing=1, flip=False):
     """Name and numeral of scale degree deg (1-7) in a voicing (1 triad, 2 first inversion,
     3 seventh, 4 ninth), spelled with sharps exactly like the device does."""
     sc = SCALES[scale]; k = NOTE.index(key); d = deg - 1
     sp = lambda i: sc[i % 7] + 12 * (i // 7)
     r, t, f, sv = sp(d), sp(d + 2), sp(d + 4), sp(d + 6)
     third, fifth, sev = t - r, f - r, sv - r
+    if flip:                                   # tilted left hand: swap major and minor, as buildChord does
+        if third == 4: third, sev = 3, 10
+        else: third, fifth = 4, (7 if fifth == 6 else fifth)
     dim = (third, fifth) == (3, 6)
     root = NOTE[(k + r) % 12]
     if voicing <= 2:
         name = root + ("dim" if dim else ("m" if third == 3 else ""))
-        if voicing == 2: name += "/" + NOTE[(k + t) % 12]
+        if voicing == 2: name += "/" + NOTE[(k + r + third) % 12]
     else:
         nine = voicing == 4
         if dim: suf = "m7b5"
@@ -491,6 +505,7 @@ def songbook(print_mode):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hand Chords songbook</title>
 <meta name="description" content="Ten well-known songs written out as two-hand shapes for Hand Chords, in a simple and a fuller version, with the key and scale to set.">
+{META("Hand Chords songbook", "Ten well-known songs written out as two-hand shapes for Hand Chords, in a simple and a fuller version, with the key and scale to set.", "songs.html")}
 <style>{CSS}
 main.doc{{max-width:1080px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:56px;align-items:start}}
 .rail{{position:sticky;top:20px;padding-top:52px;font:13px/1.35 var(--mono)}}
@@ -540,10 +555,312 @@ main.doc{{max-width:1080px;display:grid;grid-template-columns:200px minmax(0,1fr
 <li>Change shape just before each bar starts.</li>
 </ol>
 <div class="key"><span class="l"><b>Pink</b> is the left hand: which chord.</span><span class="r"><b>Green</b> is the right hand: how it is played.</span></div></div>
-<p class="small" style="margin-top:12px;max-width:68ch">These are the main chord loops, simplified to the seven chords the device plays, without melody or words. The fuller versions are arrangements made for this instrument, not transcriptions of the records.</p>
+<p class="small" style="margin-top:12px;max-width:68ch">These are the main chord loops, simplified to the seven chords the device plays, without melody or words. The fuller versions are arrangements made for this instrument, not transcriptions of the records. For songs with their words, see <a href="play.html">Karaoke</a>.</p>
 {songs}
 {FOOT}
 </div></main></body></html>"""
+
+# ------------------------------------------------------------------ karaoke (words and hand shapes over the picture, follows the hands)
+# Old songs whose words and tunes are in the public domain. One string per sung line.
+# [degree:beats] stands where the chord changes; [degree!:beats] is the same chord with the left
+# hand tilted (major and minor swapped). Text before the first tag of a line is a pickup.
+# An empty string is a gap between verses. bpm counts the beats used in the tags.
+PLAY_SONGS = [
+    ("Amazing Grace", "Words by John Newton, 1779", "G", "Major", 84, 3, [
+        "A-[1:6]mazing grace, how [4:3]sweet the [1:3]sound,",
+        "that [1:6]saved a wretch like [5:6]me.",
+        "I [1:6]once was lost, but [4:3]now am [1:3]found,",
+        "was [1:3]blind, but [5:3]now I [1:6]see.",
+        "",
+        "'Twas [1:6]grace that taught my [4:3]heart to [1:3]fear,",
+        "and [1:6]grace my fears re-[5:6]lieved.",
+        "How [1:6]precious did that [4:3]grace ap-[1:3]pear",
+        "the [1:3]hour I [5:3]first be-[1:6]lieved.",
+    ]),
+    ("Auld Lang Syne", "Words by Robert Burns, 1788", "C", "Major", 96, 4, [
+        "Should [1:4]auld acquaintance [5:4]be forgot,",
+        "and [1:4]never brought to [4:4]mind?",
+        "Should [1:4]auld acquaintance [5:4]be forgot,",
+        "and [4:2]auld [5:2]lang [1:4]syne?",
+        "",
+        "For [1:4]auld lang [5:4]syne, my dear,",
+        "for [1:4]auld lang [4:4]syne,",
+        "we'll [1:4]take a cup o' [5:4]kindness yet,",
+        "for [4:2]auld [5:2]lang [1:4]syne.",
+    ]),
+    ("Oh! Susanna", "Stephen Foster, 1848", "C", "Major", 104, 4, [
+        "I [1:6]come from Alabama with my banjo on my [5:2]knee,",
+        "I'm [1:4]going to Louisiana, my [5:2]true love for to [1:2]see.",
+        "It [1:6]rained all night the day I left, the weather it was [5:2]dry,",
+        "the [1:4]sun so hot I froze to death, Su-[5:2]sanna, don't you [1:2]cry.",
+        "",
+        "[4:4]Oh! Susanna, [1:2]oh don't you [5:2]cry for me,",
+        "for I [1:4]come from Alabama with my [5:2]banjo on my [1:2]knee.",
+    ]),
+    ("When the Saints Go Marching In", "Traditional", "C", "Major", 168, 4, [
+        "Oh when the [1:8]saints go marching in,",
+        "oh when the [1:8]saints go marching in,",
+        "oh when the [1:8]saints go marching [5:8]in,",
+        "oh Lord, I [1:8]want to be in that [4:8]number,",
+        "oh when the [1:4]saints go [5:4]marching [1:8]in.",
+    ]),
+    ("Swing Low, Sweet Chariot", "Wallis Willis, before 1862", "D", "Major", 84, 4, [
+        "[1:4]Swing low, sweet [4:2]chari-[1:2]ot,",
+        "[1:4]coming for to carry me [5:4]home.",
+        "[1:4]Swing low, sweet [4:2]chari-[1:2]ot,",
+        "[1:2]coming for to [5:2]carry me [1:4]home.",
+        "",
+        "I [1:4]looked over Jordan, and [4:2]what did I [1:2]see,",
+        "[1:4]coming for to carry me [5:4]home?",
+        "A [1:4]band of angels [4:2]coming after [1:2]me,",
+        "[1:2]coming for to [5:2]carry me [1:4]home.",
+    ]),
+    ("Greensleeves", "Traditional, 16th century. Uses the tilt", "A", "Minor", 126, 3, [
+        "A-[1:3]las, my [3:3]love, you [7:3]do me [5:3]wrong",
+        "to [1:6]cast me off dis-[5!:6]courteously,",
+        "for [1:3]I have [3:3]loved you [7:3]well and [5:3]long,",
+        "de-[1:3]lighting [5!:3]in your [1:6]company.",
+        "",
+        "[3:6]Greensleeves was [7:3]all my [5:3]joy,",
+        "[1:6]Greensleeves was [5!:6]my delight,",
+        "[3:6]Greensleeves was my [7:3]heart of [5:3]gold,",
+        "and [1:3]who but my [5!:3]lady [1:6]Greensleeves.",
+    ]),
+]
+PLAY_TAG = re.compile(r"\[(\d)(!?):(\d+)\]")
+def play_line(s, key, scale):
+    parts = PLAY_TAG.split(s)
+    out = [{"t": parts[0]}] if parts[0] else []
+    for j in range(1, len(parts), 4):
+        d, f, b = int(parts[j]), bool(parts[j + 1]), int(parts[j + 2])
+        out.append({"t": parts[j + 3], "d": d, "f": f, "b": b, "n": chord(key, scale, d, 1, f)[0]})
+    return out
+
+PLAY_JS = r"""
+const SONGS = __SONGS__, SHAPES = __SHAPES__, HOW = __HOW__;
+const $ = id => document.getElementById(id);
+let song = null, segs = [], lines = [], pos = 0, live = false, mode = 'wait', running = false, timer = 0, held = null, rate = 1, shown = -2;
+
+const post = m => { try { $('inst').contentWindow.postMessage(m, location.origin); } catch (e){} };
+const sameChord = (g, m) => !!m && m.deg === g.d - 1 && !!m.flip === !!g.f;
+const beatMs = () => 60000 / (song.bpm * rate);
+const pic = (id, tilt) => '<svg class="hand" viewBox="0 0 60 72" aria-hidden="true"><use href="#' + id + '"' + (tilt ? ' transform="rotate(24 30 62)"' : '') + '/></svg>';
+
+// the line being sung: chord names over the words, one span per chord
+function drawLine(li){
+  const box = $('ly1'); box.textContent = '';
+  if (li < 0){ box.textContent = 'The end'; return; }
+  lines[li].forEach(g => {
+    const s = document.createElement('span'), c = document.createElement('i'), w = document.createElement('span');
+    s.className = 'seg'; c.textContent = g.d ? g.n : ' '; w.textContent = g.t; s.append(c, w); box.append(s); g.el = s;
+  });
+}
+
+function show(){
+  const g = segs[pos], li = g ? g.li : -1;
+  if (li !== shown){
+    shown = li; drawLine(li);
+    $('ly2').textContent = li >= 0 && lines[li + 1] ? lines[li + 1].map(x => x.t).join('') : '';
+  }
+  segs.forEach((x, k) => { if (x.li === li && x.el) x.el.className = 'seg' + (k === pos ? ' cur' : '') + (x.mark ? ' ' + x.mark : ''); });
+  const nx = segs[pos + 1];
+  $('hl').innerHTML = g ? '<small>Left hand</small>' + pic('L' + g.d, g.f) + '<div><b>' + g.n + '</b><span>' + HOW[g.d - 1] + (g.f ? ', tilted' : '') + '</span></div>' +
+      (nx ? '<div class="nx"><small>then</small>' + pic('L' + nx.d, nx.f) + '<em>' + nx.n + '</em></div>' : '')
+    : '<small>Left hand</small><div><b>End</b><span>of the song</span></div>';
+  const ok = g && sameChord(g, held);
+  $('hr').className = 'hint r' + (ok ? ' ok' : '');
+  $('hr').innerHTML = '<small>Right hand</small>' + pic('R1') + '<div><b>' + (held ? held.name : '--') + '</b><span>' + (held ? 'playing' : '1 finger up to play') + '</span></div>';
+  $('go').textContent = running ? 'Stop' : (live && mode === 'wait' ? 'Start over' : 'Play');
+  $('hint').textContent = !live ? 'Drawn hands play the song. Press Play, then Sound on in the picture to hear it. Press Use my camera to play it yourself.'
+    : mode === 'wait' ? 'Copy the pink shape with your left hand, then raise a finger of your right hand. The words move on when the chord is right.'
+    : 'Press Play and keep up with the words. Chords you catch turn green.';
+}
+
+function stop(){
+  clearTimeout(timer); running = false; $('count').textContent = '';
+  if (!live) post({ hc:'shape', l:'', r:'', tilt:0 });
+}
+function rewind(){ stop(); segs.forEach(g => { g.mark = ''; }); pos = 0; show(); }
+
+function enter(k, at){
+  if (k >= segs.length){ pos = k; stop(); show(); return; }
+  pos = k; const g = segs[k];
+  if (!live) post({ hc:'shape', l:SHAPES[g.d - 1], r:'I', tilt: g.f ? 42 : 0 });
+  else if (sameChord(g, held)) g.mark = 'hit';
+  show();
+  const end = at + g.b * beatMs();
+  timer = setTimeout(() => { g.mark = !live || g.mark === 'hit' ? 'hit' : 'miss'; enter(k + 1, end); }, Math.max(0, end - performance.now()));
+}
+
+function play(){
+  rewind(); running = true; show();
+  let n = song.count; $('count').textContent = n;
+  const tick = () => {
+    n--;
+    if (n > 0){ $('count').textContent = n; timer = setTimeout(tick, beatMs()); }
+    else { $('count').textContent = ''; enter(0, performance.now()); }
+  };
+  timer = setTimeout(tick, beatMs());
+}
+
+function load(i){
+  stop(); song = SONGS[i]; pos = 0; shown = -2;
+  lines = song.lines.filter(l => l.length).map(l => l.map(g => Object.assign({ mark:'' }, g)));
+  segs = []; lines.forEach((l, li) => l.forEach(g => { g.li = li; if (g.d) segs.push(g); }));
+  $('by').textContent = song.by;
+  $('skey').textContent = 'Key ' + song.keyName; $('sscale').textContent = 'Scale ' + song.scaleName;
+  $('bpm').textContent = Math.round(song.bpm * rate) + ' bpm';
+  post({ hc:'set', key:song.key, scale:song.scale });
+  show();
+}
+
+function setMode(m){
+  mode = m; rewind();
+  $('mwait').setAttribute('aria-pressed', m === 'wait'); $('mtime').setAttribute('aria-pressed', m === 'time');
+  document.body.classList.toggle('timed', !live || m === 'time');
+  show();
+}
+
+window.addEventListener('message', e => {
+  const m = e.data;
+  if (e.origin !== location.origin || e.source !== $('inst').contentWindow || !m) return;
+  if (m.hc === 'ready') post({ hc:'set', key:song.key, scale:song.scale });
+  if (m.hc === 'live'){ stop(); live = true; held = null; document.body.classList.add('live'); setMode('wait'); }
+  if (m.hc === 'chord'){
+    held = m.deg === null ? null : m;
+    const g = segs[pos];
+    if (live && g && sameChord(g, held)){
+      if (mode === 'wait'){ g.mark = 'hit'; pos++; }
+      else if (running) g.mark = 'hit';
+    }
+    show();
+  }
+});
+
+SONGS.forEach((s, i) => $('song').add(new Option(s.title, i)));
+$('song').addEventListener('change', () => load(+$('song').value));
+$('go').addEventListener('click', () => { if (running || (live && mode === 'wait')) rewind(); else play(); });
+$('mwait').addEventListener('click', () => setMode('wait'));
+$('mtime').addEventListener('click', () => setMode('time'));
+$('tempo').addEventListener('input', () => { rate = $('tempo').value / 100; $('bpm').textContent = Math.round(song.bpm * rate) + ' bpm'; });
+load(0); setMode('wait');
+"""
+
+def play():
+    defs = "".join(f'<symbol id="L{d}" viewBox="0 0 60 72">{hand(*LEFT[d-1][0], "L", None)}</symbol>' for d in range(1, 8))
+    defs += f'<symbol id="R1" viewBox="0 0 60 72">{hand(0,1,0,0,0, "R", None)}</symbol>'
+    defs = f'<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>{defs}</defs></svg>'
+    songs = [{"title": t, "by": by, "key": NOTE.index(k), "keyName": k, "scale": sc.lower(), "scaleName": sc, "bpm": bpm, "count": cnt,
+              "lines": [play_line(l, k, sc) if l else [] for l in lines]} for t, by, k, sc, bpm, cnt, lines in PLAY_SONGS]
+    shapes = ["".join(c for c, v in zip("TIMRP", r[0]) if v) for r in LEFT]
+    js = (PLAY_JS.replace("__SONGS__", json.dumps(songs, separators=(",", ":")))
+                 .replace("__SHAPES__", json.dumps(shapes)).replace("__HOW__", json.dumps([r[4] for r in LEFT])))
+    title = "Hand Chords karaoke: words and hand shapes over your camera"
+    desc = "Sing and play six old songs with Hand Chords in your browser. The words and the hand shapes are shown over your camera picture and move on when you play the right chord."
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+{META(title, desc, "play.html")}
+<style>{CSS}
+main{{max-width:1180px}}
+.ctl{{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:18px 0 14px}}
+.ctl h1{{font-size:24px;margin-right:8px}}
+.ctl select{{font:700 15px var(--mono);padding:9px 10px;background:var(--surface-2);color:var(--text);border:2px solid var(--line-dim);border-radius:0;min-width:0;max-width:100%}}
+.ctl select:focus-visible,.ctl input:focus-visible{{outline:2px solid var(--func);outline-offset:3px}}
+button.btn{{cursor:pointer;border-radius:0;padding:9px 16px}}
+.btn[aria-pressed=true]{{border-color:var(--func);color:var(--func)}}
+.modes{{display:none;gap:10px}} body.live .modes{{display:flex}}
+.speed{{display:none;align-items:center;gap:8px;font:13px var(--mono);color:var(--text-dim)}} body.timed .speed{{display:flex}}
+.speed input{{accent-color:var(--accent);width:120px}}
+.ctl .chips{{margin:0}}
+/* the stage: the instrument fills it, and the words and shapes lie over the picture */
+.wrap{{width:min(100%,calc((100vh - 210px)*4/3));min-width:min(100%,560px);margin:0 auto}}
+.stage{{position:relative;box-sizing:content-box;aspect-ratio:4/3;padding-bottom:34px;container-type:inline-size;background:var(--inset)}}
+.stage iframe{{position:absolute;inset:0;width:100%;height:100%;border:0}}
+.ov{{position:absolute;left:0;right:0;top:0;bottom:34px;pointer-events:none;overflow:hidden}}
+.hint{{position:absolute;top:max(8cqw,46px);display:flex;align-items:center;gap:1.4cqw;padding:2.6cqw 1.6cqw 1.2cqw;background:rgba(7,11,46,.74);border:2px solid var(--accent);min-width:19cqw}}
+.hint.l{{left:2cqw}} .hint.r{{right:4cqw;border-color:var(--func)}}
+.hint small{{position:absolute;left:1.6cqw;top:.7cqw;font:700 clamp(9px,1.35cqw,14px) var(--mono);letter-spacing:.5px;text-transform:uppercase;color:var(--accent-2)}}
+.hint.r small{{color:var(--func)}}
+.hint .hand{{width:clamp(34px,8.5cqw,96px);height:auto;margin:0;flex:none}}
+.hint b{{display:block;font:700 clamp(20px,4.6cqw,54px)/1 var(--mono)}}
+.hint span{{display:block;font-size:clamp(11px,1.75cqw,18px);color:var(--text);margin-top:.4cqw;white-space:nowrap}}
+.hint.r.ok{{background:rgba(180,242,61,.2)}} .hint.r.ok b{{color:var(--func)}}
+.nx{{position:relative;margin-left:1.2cqw;padding:0 0 0 1.6cqw;border-left:1px dashed var(--line-dim);text-align:center;opacity:.85}}
+.nx small{{position:static;display:block;color:var(--text-dim)}} .nx .hand{{width:clamp(20px,4.2cqw,48px)}}
+.nx em{{display:block;font:700 clamp(11px,1.9cqw,20px) var(--mono);font-style:normal}}
+#count{{position:absolute;left:0;right:0;top:30%;text-align:center;font:700 18cqw/1 var(--mono);color:var(--warn);text-shadow:.5cqw .5cqw 0 #000}}
+.ly{{position:absolute;left:0;right:0;bottom:0;padding:5cqw 3cqw 2cqw;text-align:center;background:linear-gradient(rgba(7,11,46,0),rgba(7,11,46,.82) 45%)}}
+#ly1{{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;font-weight:700;font-size:clamp(17px,3.7cqw,42px);line-height:1.2;color:var(--text);text-shadow:0 2px 0 #000,0 0 12px #000}}
+#ly2{{font-size:clamp(12px,2.2cqw,24px);color:var(--text-dim);margin-top:.9cqw;min-height:1.4em;text-shadow:0 1px 0 #000}}
+.seg{{display:inline-flex;flex-direction:column;align-items:flex-start;white-space:pre-wrap;max-width:100%}}
+.seg i{{font:700 clamp(12px,2.3cqw,26px)/1.35 var(--mono);font-style:normal;color:var(--accent-2);padding:0 .6cqw;margin-left:-.6cqw;text-shadow:none}}
+.seg.cur i{{background:var(--accent);color:var(--accent-ink)}}
+.seg.cur>span{{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.22em;text-decoration-thickness:.09em}}
+.seg.hit>span{{color:var(--func)}} .seg.hit i{{color:var(--func)}}
+.seg.miss>span{{color:var(--text-dim)}} .seg.miss i{{color:var(--line-dim)}}
+#hint{{font-size:15px;color:var(--text-dim);margin:14px auto 0;max-width:70ch;text-align:center}}
+.by{{display:block;text-align:center;font-size:14px;color:var(--text-dim);margin-top:6px}}
+@media (max-width:700px){{main{{padding-left:10px;padding-right:10px}} .ctl h1{{width:100%}}}}
+</style></head><body>
+{BAR('play')}
+{defs}
+<main>
+<div class="ctl">
+<h1>Karaoke</h1>
+<select id="song" aria-label="Song"></select>
+<button class="btn go" id="go" type="button">Play</button>
+<div class="modes"><button class="btn" id="mwait" type="button" aria-pressed="true">Wait for me</button><button class="btn" id="mtime" type="button" aria-pressed="false">In time</button></div>
+<label class="speed">Speed <input id="tempo" type="range" min="50" max="120" step="5" value="100"> <span id="bpm"></span></label>
+<ul class="chips"><li id="skey"></li><li id="sscale"></li></ul>
+</div>
+<div class="wrap">
+<div class="frame"><div class="stage">
+<iframe id="inst" src="demo.html?demo&amp;ext" allow="camera" title="Hand Chords running in the browser. Press Use my camera to play the song yourself."></iframe>
+<div class="ov">
+<div class="hint l" id="hl"></div>
+<div class="hint r" id="hr"></div>
+<div id="count" aria-hidden="true"></div>
+<div class="ly"><div id="ly1" aria-live="off"></div><div id="ly2"></div></div>
+</div>
+</div></div>
+<p id="hint"></p>
+<span class="by" id="by"></span>
+</div>
+<p class="small" style="margin:26px auto 0;max-width:70ch;text-align:center">Six old songs, with the key and scale set for you. The pink card is your left hand: the shape for the chord under the words. The green card is your right hand: raise one finger to sound the chord, more for fuller chords. For chords to newer songs, without words, see the <a href="songs.html">songbook</a>.</p>
+{FOOT}
+</main>
+<script>{js}</script>
+</body></html>"""
+
+# ------------------------------------------------------------------ favicon and share image
+_HAND_FILL = "<style>.hl{fill:#ff4fb8}.hr{fill:#b4f23d}.ho{fill:#3a4699}.hp{fill:#27328a}</style>"
+FAVICON = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">{_HAND_FILL}'
+           f'<rect width="72" height="72" fill="#070b2e"/><g transform="translate(6,1)">{hand(0,1,0,0,1, "L", None)}</g></svg>\n')
+
+def social():
+    """1280 x 640 picture for link previews and the top of the README. Captured to docs/img/social.png."""
+    lc = "".join(f'<div class="g">{hand(*r[0], "L", 64)}<b>{r[1]}</b></div>' for r in LEFT)
+    rc = "".join(f'<div class="g">{hand(*r[0], "R", 64)}<b>{r[1]}</b></div>' for r in RIGHT[1:5])
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hand Chords</title>
+<style>{CSS}
+html,body{{width:1280px;height:640px;overflow:hidden}}
+body{{padding:54px 64px 0;display:flex;flex-direction:column}}
+.mark{{font-size:26px}}
+h1{{font-size:104px;letter-spacing:1px;margin-top:38px}}
+p{{font-size:31px;line-height:1.3;color:#dfe4ff;max-width:25em;margin:22px 0 0}}
+.rowz{{display:grid;grid-template-columns:7fr 4fr;margin-top:auto;margin-bottom:54px}}
+.rowz>div{{display:grid;gap:10px}} .l{{grid-template-columns:repeat(7,1fr);padding-right:22px}}
+.r{{grid-template-columns:repeat(4,1fr);padding-left:22px;border-left:2px dashed var(--line-dim)}}
+.g{{padding:14px 2px 10px}} .l .g{{border-color:#5a2c78}} .r .g{{border-color:#3f5a3a}} .g b{{font-size:15px;white-space:nowrap}}
+.r .g b{{font-size:13px}}
+</style></head><body>
+<span class="mark">LOWK <i>hands</i></span>
+<h1>Hand Chords</h1>
+<p>Play chords in Ableton Live with your hands. The left hand picks the chord, the right hand plays it.</p>
+<div class="rowz"><div class="l">{lc}</div><div class="r">{rc}</div></div>
+</body></html>"""
 
 os.makedirs(f"{ROOT}/site", exist_ok=True)
 open(f"{ROOT}/site/index.html", "w").write(SITE)
@@ -551,5 +868,8 @@ open(f"{ROOT}/site/tutorial.html", "w").write(tutorial(IMG_WEB))
 open(f"{ROOT}/docs/tutorial.print.html", "w").write(tutorial(IMG_PRINT))
 open(f"{ROOT}/site/songs.html", "w").write(songbook(False))
 open(f"{ROOT}/docs/songbook.print.html", "w").write(songbook(True))
+open(f"{ROOT}/site/play.html", "w").write(play())
+open(f"{ROOT}/site/favicon.svg", "w").write(FAVICON)
+open(f"{ROOT}/docs/social.print.html", "w").write(social())
 shutil.copyfile(f"{ROOT}/device/handchords.html", f"{ROOT}/site/demo.html")
 print("ok")
