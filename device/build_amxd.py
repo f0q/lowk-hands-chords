@@ -15,7 +15,7 @@ HELP_URL = "https://hchords.lowk.cc/tutorial.html"
 dev_dir = sys.argv[1] if len(sys.argv) > 1 else "/Users/jams/Music/Ableton/User Library/HandChords"
 fallback = "file://" + urllib.parse.quote(dev_dir + "/handchords.html")
 
-BTN_W, WEB_X, WEB_W, H = 56, 64, 420, 169
+BTN_W, WEB_X, WEB_W, H = 56, 92, 420, 169      # left column: 56 px buttons, then the Map buttons' depth boxes
 FW, FH = 480, 394                      # floating window: 480x360 picture + 34 px control bar
 rgb = lambda h, a=1.0: [int(h[i:i+2], 16)/255 for i in (1, 3, 5)] + [a]
 BG, SURF, LINE, TEXT, DIM, PINK = "#070b2e", "#1a2374", "#5566c4", "#f3f5ff", "#aab6ee", "#ff4fb8"
@@ -116,7 +116,7 @@ obj(14, "t b b", 1, ["bang", "bang"], 700, 70, 40)
 msg(15, DEL_IN + ", " + (HINT % 1) + ", script send hint set Press Start for the camera here or Float for a window on top.", 700, 110, 200)
 
 # Messages coming out of the page
-obj(16, "route note cc ready", 1, ["", "", "", ""], 150, 580, 120, varname="router")
+obj(16, "route note cc ready tilt height", 1, ["", "", "", "", "", ""], 150, 580, 190, varname="router")
 obj(17, "flush", 2, ["int", "int"], 150, 620, 50)
 obj(18, "noteout", 3, [], 150, 660, 55)
 obj(19, "ctlout", 3, [], 240, 660, 50)
@@ -128,7 +128,7 @@ add(21, maxclass="comment", numinlets=1, numoutlets=0, linecount=2, textjustific
     text="Press Start for the camera here or Float for a window on top.",
     patching_rect=[620, 460, 300, 34], presentation=1, presentation_rect=[WEB_X + 60, 66, WEB_W - 120, 34])
 add(22, maxclass="comment", numinlets=1, numoutlets=0, linecount=2, patching_rect=[300, 580, 460, 34],
-    text="Page sends: note <pitch> <velocity>, cc <value> <controller>, ready. The jweb ('web' here, "
+    text="Page sends: note <pitch> <velocity>, cc <value> <controller>, ready, tilt <0..1>, height <0..1>. The jweb ('web' here, "
          "'fweb' inside p floatview) is scripted in on Start / Float and connected to this route.")
 
 # Start: stop everything, wait, create the view in the device, load the page
@@ -159,6 +159,77 @@ wire(25, 0, 16, 0)
 wire(16, 0, 17, 0); wire(17, 0, 18, 0); wire(17, 1, 18, 1)
 wire(16, 1, 19, 0)
 wire(5, 0, 20, 0)
+
+# ---------------------------------------------------------------- Map buttons: a gesture drives any knob in Live
+# Press the button, then click a knob in Live: the right hand's tilt (or height) now moves it between its
+# position at that moment (see the formulas below). Press again to let go. Nothing here talks to Live until a button is pressed,
+# so loading the device stays silent. The mapping lasts until the device is reloaded.
+def mapper(b, name, outlet, py, x, formula, depth, y=720):
+    add(b, maxclass="textbutton", text="Map " + name.lower(), texton="Pick knob", mode=1, numinlets=1, numoutlets=3,
+        outlettype=["", "", "int"], parameter_enable=0, rounded=0.0, fontname="Menlo", fontsize=10.0,
+        bgcolor=rgb(SURF), bgovercolor=rgb(LINE), textcolor=rgb(TEXT), textovercolor=rgb(TEXT), bordercolor=rgb(LINE),
+        usebgoncolor=1, bgoncolor=rgb(PINK), bgoveroncolor=rgb(PINK), textoncolor=rgb("#1c0618"), textoveroncolor=rgb("#1c0618"),
+        patching_rect=[x, y, 70, 22], presentation=1, presentation_rect=[4, py, BTN_W, 22],
+        annotation="Press, then click a knob in Live. The right hand's %s moves it gently around where it stands. Press again to let go." % name.lower())
+    obj(b+1, "sel 1 0", 1, ["bang", "bang", ""], x, y+40, 50)
+    # on: follow the knob that is selected in Live (the way Ableton's own M4L.SignalToLiveParam does it: live.path's
+    # middle outlet reports the object at the path whenever it changes); the knob that is already selected is
+    # skipped because the gate opens late. off: an empty path stops the following.
+    msg(b+2, "path live_set view selected_parameter", x, y+80, 200)
+    obj(b+3, "live.path", 1, ["", "", ""], x, y+110, 60)
+    msg(b+4, "path", x+210, y+80, 34)
+    obj(b+6, "delay 500", 2, ["bang"], x+300, y+80, 60)
+    msg(b+25, "1", x+300, y+110, 30); msg(b+24, "0", x+340, y+110, 30)
+    obj(b+7, "gate", 2, [""], x, y+190, 40)
+    obj(b+8, "deferlow", 1, [""], x, y+220, 55)
+    obj(b+9, "route id", 1, ["", ""], x, y+250, 55)
+    obj(b+10, "sel 0", 2, ["bang", ""], x, y+280, 40)
+    obj(b+11, "prepend id", 1, [""], x, y+310, 65)
+    obj(b+12, "t b l b b b l", 1, ["bang", "", "bang", "bang", "bang", ""], x, y+340, 100)
+    # The knob's range and where it stands now are read first, then the knob is taken over. The gesture moves it
+    # gently around that position (formula: $f1 gesture 0..1, $f2 lowest, $f3 highest, $f4 where the knob stood).
+    msg(b+14, "get min", x+100, y+380, 50); msg(b+15, "get max", x+160, y+380, 50); msg(b+27, "get value", x+220, y+380, 60)
+    obj(b+13, "live.object", 2, ["", ""], x+100, y+410, 70)
+    obj(b+16, "route min max value", 1, ["", "", "", ""], x+100, y+440, 120)
+    obj(b+17, "expr " + formula, 5, [""], x+100, y+480, 330)
+    # depth, 0-100: how far the gesture moves the knob. Saved with the Live set.
+    add(b+28, maxclass="live.numbox", numinlets=1, numoutlets=2, outlettype=["", "float"], parameter_enable=1,
+        varname=name.lower() + "depth", fontname="Menlo", fontsize=9.0,
+        patching_rect=[x+450, y+440, 36, 15], presentation=1, presentation_rect=[62, py + 3, 27, 15],
+        annotation="How far the right hand's %s moves the mapped knob, 0 to 100." % name.lower(),
+        saved_attribute_attributes={"valueof": {
+            "parameter_longname": name + " depth", "parameter_shortname": name + " depth", "parameter_type": 1,
+            "parameter_mmin": 0.0, "parameter_mmax": 100.0, "parameter_unitstyle": 0,
+            "parameter_initial_enable": 1, "parameter_initial": [depth]}})
+    obj(b+29, "loadmess %d" % depth, 1, [""], x+450, y+410, 70)
+    wire(b+29, 0, b+17, 4); wire(b+28, 0, b+17, 4)
+    msg(b+18, "$1 30", x+100, y+510, 40)
+    obj(b+19, "line~", 2, ["signal", "bang"], x+100, y+540, 40)
+    obj(b+20, "live.remote~", 2, [], x+100, y+580, 75)
+    msg(b+21, "id 0", x+260, y+540, 34)
+    msg(b+22, "texton %s: on" % name, x, y+380, 90); msg(b+23, "texton Pick knob", x-110, y+80, 100)
+    wire(b, 0, b+1, 0)
+    wire(b+1, 0, b+2, 0); wire(b+2, 0, b+3, 0)
+    wire(b+1, 0, b+6, 0); wire(b+6, 0, b+25, 0); wire(b+25, 0, b+7, 0)
+    wire(b+3, 1, b+7, 1); wire(b+7, 0, b+8, 0); wire(b+8, 0, b+9, 0); wire(b+9, 0, b+10, 0)
+    wire(b+10, 1, b+11, 0); wire(b+11, 0, b+12, 0)
+    wire(b+12, 5, b+13, 1)                                        # 1st: which knob
+    wire(b+12, 4, b+14, 0); wire(b+12, 3, b+15, 0); wire(b+12, 2, b+27, 0)
+    wire(b+14, 0, b+13, 0); wire(b+15, 0, b+13, 0); wire(b+27, 0, b+13, 0)
+    wire(b+12, 1, b+20, 1)                                        # then take it over, starting from where it stood
+    wire(b+12, 0, b+22, 0); wire(b+22, 0, b, 0)
+    wire(b+12, 0, b+24, 0); wire(b+24, 0, b+7, 0)                 # one knob per press
+    wire(b+13, 0, b+16, 0); wire(b+16, 0, b+17, 1); wire(b+16, 1, b+17, 2); wire(b+16, 2, b+17, 3); wire(b+16, 2, b+19, 0)
+    wire(16, outlet, b+17, 0); wire(b+17, 0, b+18, 0); wire(b+18, 0, b+19, 0); wire(b+19, 0, b+20, 0)
+    # off: let the knob go
+    wire(b+1, 1, b+21, 0); wire(b+21, 0, b+20, 1); wire(b+1, 1, b+4, 0); wire(b+4, 0, b+3, 0)
+    wire(b+1, 1, b+24, 0); wire(b+1, 1, b+23, 0); wire(b+23, 0, b, 0)
+    msg(b+26, "stop", x+300, y+50, 34); wire(b+1, 1, b+26, 0); wire(b+26, 0, b+6, 0)
+# $f5 is the depth box. Tilt: upright leaves the knob where it stood; at depth 100 leaning sweeps half the
+# knob's range either way. Height: a raised hand leaves the knob where it stood; lowering the hand takes it down,
+# at depth 100 all the way to its lowest. Height starts gentle because its usual target is loudness.
+mapper(100, "Tilt", 3, 84, 150, "min(max($f4 + ($f1 - 0.5)*$f5*0.01*($f3 - $f2), $f2), $f3)", 100)
+mapper(200, "Height", 4, 110, 720, "$f4 - (1. - $f1)*$f5*0.01*($f4 - $f2)", 40)
 
 W = WEB_X + WEB_W
 patcher = {"patcher": {

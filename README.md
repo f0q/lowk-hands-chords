@@ -6,7 +6,7 @@ A Max for Live MIDI device that turns hand gestures in front of your camera into
 
 Website with a playable demo: https://hchords.lowk.cc · [Karaoke](https://hchords.lowk.cc/play.html) · [Tutorial](https://hchords.lowk.cc/tutorial.html) ([PDF](docs/tutorial.pdf)) · [Songbook](https://hchords.lowk.cc/songs.html) ([PDF](docs/songbook.pdf))
 
-**Status: early preview (v0.4).** For macOS and Windows.
+**Status: early preview (v0.5).** For macOS and Windows.
 
 | In the device (**Start**) | In a window on top of Live (**Float**) |
 |---|---|
@@ -18,7 +18,7 @@ The pictures use drawn hands. In Live you see your camera, mirrored.
 
 [![The karaoke page: the words and chords of Greensleeves and the hand shapes laid over the picture](docs/img/play.png)](https://hchords.lowk.cc/play.html)
 
-[Karaoke](https://hchords.lowk.cc/play.html) runs the instrument in the browser and lays the words, the chords and the hand shapes of six public-domain songs over the picture. Drawn hands can play the song for you, or you turn on your camera and the words move on when your hands play the right chord.
+[Karaoke](https://hchords.lowk.cc/play.html) runs the instrument in the browser and lays the words, the chords and the hand shapes of six public-domain songs over the picture. It has a song library with a link for each song (`play.html?song=<slug>`). The ten songs of the songbook are there too, as chords-only loops. Drawn hands can play the song for you, or you turn on your camera (and off again) and the words move on when your hands play the right chord. It runs full screen too.
 
 ## Requirements
 
@@ -44,21 +44,39 @@ The pictures use drawn hands. In Live you see your camera, mirrored.
 | Right (right half) | 1 / 2 / 3 / 4 fingers | Triad / 1st inversion / 7th / 9th |
 | Right | Thumb out | Adds a bass note one octave down |
 | Right | Fist, or hand away | Silence |
-| Right, left or off (the **Loud** setting) | Height | Velocity, and CC 11 if **CC** is ticked |
+| Right, left or fixed (the **Loud** setting) | Height | Velocity, and CC 11 if **CC** is ticked |
 | Right | Tilt | CC 74 if **CC** is ticked |
+| Right | Height or tilt | Moves a knob picked with **Map height** / **Map tilt** (see below) |
+
+## Map tilt and Map height
+
+Under Start, Float, Stop and Help there are two more buttons, **Map tilt** and **Map height**. Each has a small number box beside it: the depth, 0 to 100.
+
+1. Start the camera (**Start** or **Float**). The hand moves nothing without it. It works whether or not **CC** is ticked.
+2. Press **Map tilt** or **Map height**. The button turns pink and reads **Pick knob**.
+3. Click any knob or slider in Live: a device parameter, a mixer control, a rack macro or a configured plugin parameter. The control that was already selected when you pressed the button is skipped, so click another control first, then the one you want.
+4. The button reads **Tilt: on** or **Height: on**, and the right hand moves that control. Press the button again to let go.
+
+The control's position when you pick it is the reference. Tilt: an upright hand leaves it there, and leaning left or right moves it down or up, by up to half the control's range either way at depth 100. Height: a raised hand leaves it there, and lowering the hand takes it down, all the way to its lowest at depth 100. Depth starts at 100 for tilt and 40 for height (gentle, because its usual target is loudness).
+
+Velocity is fixed when a chord starts, so on an instrument that ignores CC 11, hand height only changes the next chord. To swell a held chord on any instrument, map height to a volume (the instrument's, or the gain of a Utility after it): set the volume where the loudest point should be, then map. Tilt mapped to a filter cutoff gives the brightness sweep on instruments that ignore CC 74.
+
+The depth values are saved with the Live set. The mapping is not: after reopening a set, press the button and pick the control again.
 
 ## How it works
 
 ```
 camera -> jweb page (MediaPipe Hand Landmarker, in-browser) -> gesture logic -> window.max.outlet
-       -> Max: route note / cc -> flush -> noteout / ctlout -> next device on the track
+       -> Max: route note / cc / ready / tilt / height
+            note, cc      -> flush -> noteout / ctlout -> next device on the track
+            tilt, height  -> Map buttons -> live.remote~ -> the knob picked in Live
 ```
 
 - `device/handchords.html` holds everything: camera, tracking, gesture classification, chord building, the picture and the controls. Opened in a normal browser it sends to the first Web MIDI output instead, which is handy for testing without Live.
-- `device/Hand Chords.amxd` is a small Max patch with Start, Float, Stop and Help buttons. The browser view (`jweb`) is not saved in the patch. It is scripted in when you press Start (inside the device) or Float (inside a floating subpatcher window) and deleted on Stop, so loading the device or a Live set never starts the embedded browser or the camera.
+- `device/Hand Chords.amxd` is a small Max patch with Start, Float, Stop, Help, Map tilt and Map height buttons. Inside Max the page also sends `tilt` and `height` (0 to 1, right hand). A Map button follows Live's selected parameter (`live.path`), reads its range and value (`live.object`) and moves it with `live.remote~`. Nothing in the Live API runs until a Map button is pressed. The browser view (`jweb`) is not saved in the patch. It is scripted in when you press Start (inside the device) or Float (inside a floating subpatcher window) and deleted on Stop, so loading the device or a Live set never starts the embedded browser or the camera.
 - The camera choice and settings are kept in the page's local storage. Without a saved choice, phone cameras (Continuity Camera) are skipped.
-- Opened in a normal browser, the same page plays a small built-in synth, so it can be tried without Live. With `?demo` it runs two drawn hands and no camera until you press Use my camera. The website's opening is this page.
-- Framed inside another page of the same site, the page reports each chord it plays with `postMessage` and takes the key (and, with `?demo&ext`, the shapes of the drawn hands) from that page. The karaoke page is built on this. None of it runs inside Max.
+- Opened in a normal browser, the same page plays a built-in synth with twelve sounds, so it can be tried without Live. The camera picture is cropped to fill the view, and the camera can be turned off and on again. With `?demo` it runs two drawn hands and no camera until you press Use my camera. The website's opening is this page.
+- Framed inside another page of the same site, the page reports each chord it plays with `postMessage` and takes the key (and, with `?demo&ext`, the shapes of the drawn hands) from that page. With `?bare` the page shows only the picture and the parent page drives it. The karaoke page is built on this. None of it runs inside Max.
 - `device/build_amxd.py` generates the `.amxd` from Python, so the patch is reviewable as text.
 - A gesture must be stable for 80 ms before it plays. The right hand may drop out for 250 ms before notes stop.
 
@@ -80,13 +98,14 @@ python3 docs/make_release.py          # prints the PDFs with headless Chrome and
 - Offline use: the MediaPipe library and model ship in `device/vendor/`, and the page tries them before the internet. Whether Max's built-in browser may read them from disk is not confirmed. The fps line says `offline` when everything came from disk.
 - Finger detection thresholds, especially the thumb, are first guesses and need tuning on real hands.
 - CC 11 and CC 74 are not understood by every instrument.
+- **Map tilt** and **Map height** work on macOS in Live 11.3.43. They have not been run on Windows. The mapping is not saved with the Live set (the depth is): press the button and pick the control again after reloading.
 
 ## Roadmap
 
 - Frozen single-file release, offline tracking files
 - Resizable floating window
 - Chord changes quantised to the beat
-- Map hand height and tilt to any Live parameter
+- Save the mapping with the Live set
 
 ## References and credits
 

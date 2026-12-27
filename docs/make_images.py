@@ -17,8 +17,8 @@ PORT = 8766
 WRAP = """<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#070b2e;overflow:hidden}iframe{border:0;display:block}</style>
 <script>const q=new URLSearchParams(location.search);
 document.write('<iframe id="f" width="'+q.get('w')+'" height="'+q.get('h')+'" src="'+q.get('u')+'"></iframe>');
-if(q.get('play'))document.getElementById('f').addEventListener('load',()=>setTimeout(()=>{const d=document.getElementById('f').contentDocument;
-d.getElementById('song').value=q.get('play');d.getElementById('song').dispatchEvent(new Event('change'));d.getElementById('go').click()},600));</script>"""
+if(q.get('play'))document.getElementById('f').addEventListener('load',()=>setTimeout(()=>{
+document.getElementById('f').contentDocument.querySelector('[data-do=watch]').click()},600));</script>"""
 
 def chrome(url, out, size, ms):
     with tempfile.TemporaryDirectory() as prof:
@@ -45,7 +45,7 @@ open(wrap, "w").write(WRAP)
 try:
     framed("device.png", 420, 169, "demo.html?demo&step=1")            # G, V
     framed("float.png", 480, 394, "demo.html?demo&step=6")             # Am7 in the floating layout
-    framed("play.png", 1200, 760, "play.html", ms=14500, play=5)       # Greensleeves, a few bars in
+    framed("play.png", 1200, 760, "play.html?song=greensleeves", ms=14500, play=1)   # Greensleeves, a few bars in
     with tempfile.TemporaryDirectory() as tmp:
         raw = os.path.join(tmp, "raw.png")
         chrome("file://" + urllib.parse.quote(f"{ROOT}/docs/social.print.html"), raw, (1280, 640), 1000)

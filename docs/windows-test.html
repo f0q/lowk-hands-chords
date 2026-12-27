@@ -1,12 +1,12 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hand Chords: Windows test</title><style>
-@page{size:A4;margin:11mm 14mm}
-body{font:9.6pt/1.38 "Liberation Sans",Arial,Helvetica,sans-serif;color:#0d1140;margin:0}
+@page{size:A4;margin:9mm 14mm}
+body{font:9.2pt/1.3 "Liberation Sans",Arial,Helvetica,sans-serif;color:#0d1140;margin:0}
 h1{font:700 22pt "Liberation Mono","DejaVu Sans Mono",monospace;margin:0 0 3pt}
 h2{font:700 11.5pt "Liberation Mono","DejaVu Sans Mono",monospace;color:#c0177e;margin:10pt 0 4pt;padding-top:6pt;border-top:1.2pt solid #0d1140}
 p{margin:0 0 6pt} ol{margin:0 0 6pt;padding-left:16pt} li{margin-bottom:3pt}
 .sub{color:#4a5296;font-size:11pt;margin-bottom:8pt}
 table{border-collapse:collapse;width:100%;font-size:9.1pt}
-th,td{border:.7pt solid #c9cff0;padding:3.6pt 6pt;text-align:left;vertical-align:top}
+th,td{border:.7pt solid #c9cff0;padding:2.6pt 6pt;text-align:left;vertical-align:top}
 th{background:#f1f2fa;font:700 8.5pt "Liberation Mono",monospace;color:#4a5296}
 td.n{width:16pt;font-family:"Liberation Mono",monospace} td.box{width:62pt;white-space:nowrap;font-size:9pt}
 .fill td{height:15pt}
@@ -24,7 +24,7 @@ td.n{width:16pt;font-family:"Liberation Mono",monospace} td.box{width:62pt;white
 <h2>Checks</h2>
 <table>
 <tr><th></th><th>Do this</th><th>You should see</th><th>Result</th></tr>
-<tr><td class="n">1</td><td>Look at the device after dragging it in.</td><td>Four buttons (Start, Float, Stop, Help) and a hint text. Live keeps running.</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">1</td><td>Look at the device after dragging it in.</td><td>Six buttons (Start, Float, Stop, Help, Map tilt, Map height) and a hint text. Live keeps running.</td><td class="box">☐ yes ☐ no</td></tr>
 <tr><td class="n">2</td><td>Press <b>Start</b>. Allow the camera if Windows asks.</td><td>Within about 10 seconds: your camera picture, mirrored, with CHORD and PLAY labels.</td><td class="box">☐ yes ☐ no</td></tr>
 <tr><td class="n">3</td><td>Wait for the line that shows "fps".</td><td>A number of frames per second. Write it down below. Note whether it says "offline".</td><td class="box">☐ yes ☐ no</td></tr>
 <tr><td class="n">4</td><td>Left hand in the left half: hold up 1, then 5 fingers. Right hand in the right half: hold up 1 finger.</td><td>Coloured outlines on both hands. The chord name changes (C, then G) and you hear the instrument.</td><td class="box">☐ yes ☐ no</td></tr>
@@ -33,7 +33,9 @@ td.n{width:16pt;font-family:"Liberation Mono",monospace} td.box{width:62pt;white
 <tr><td class="n">7</td><td>Press <b>Start</b> again.</td><td>The picture returns to the device and the window closes.</td><td class="box">☐ yes ☐ no</td></tr>
 <tr><td class="n">8</td><td>Press <b>Stop</b>.</td><td>Picture gone, camera light off, no hanging notes.</td><td class="box">☐ yes ☐ no</td></tr>
 <tr><td class="n">9</td><td>Press <b>Help</b>.</td><td>The tutorial opens in your web browser.</td><td class="box">☐ yes ☐ no</td></tr>
-<tr><td class="n">10</td><td>Save the set, close Live, open the set again.</td><td>Live opens normally and the device shows its four buttons.</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">10</td><td>With Start on, press <b>Map tilt</b>, then click a knob in Live (not the selected one). Tilt the right hand. Press <b>Map tilt</b> again.</td><td>Pink "Pick knob", then "Tilt: on". The knob follows the tilt. The second press lets go.</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">11</td><td>Same with <b>Map height</b> on a volume knob. Lower the right hand.</td><td>The volume drops as the hand goes down.</td><td class="box">☐ yes ☐ no</td></tr>
+<tr><td class="n">12</td><td>Save the set, close Live, open the set again.</td><td>Live opens normally and the device shows its six buttons.</td><td class="box">☐ yes ☐ no</td></tr>
 </table>
 
 <h2>Please send back</h2>

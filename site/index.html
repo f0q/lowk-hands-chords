@@ -21,13 +21,13 @@ body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 var(--sans)}
 a{color:var(--accent-2);text-underline-offset:3px}
 a:focus-visible,summary:focus-visible{outline:2px solid var(--func);outline-offset:2px}
 .bar{background:var(--bg-d);border-bottom:1px solid var(--line-faint)}
-.bar div{max-width:1080px;margin:0 auto;padding:13px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.bar div{max-width:1080px;margin:0 auto;padding:2px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
 .mark{font:700 19px var(--mono);letter-spacing:.5px;color:var(--text);text-decoration:none}
 .mark i{font-style:normal;color:var(--accent)}
-.bar nav{display:flex;flex-wrap:wrap;gap:6px 20px;font:14px var(--mono)}
-@media (max-width:560px){.bar div{flex-direction:column;align-items:flex-start;gap:8px} .bar nav{gap:6px 16px}}
-.bar nav a{color:var(--text-dim);text-decoration:none;padding-bottom:2px}
-.bar nav a:hover,.bar nav a.here{color:var(--text);border-bottom:2px solid var(--accent)}
+.bar nav{display:flex;flex-wrap:wrap;gap:0 20px;font:14px var(--mono)}
+@media (max-width:560px){.bar div{flex-direction:column;align-items:flex-start;gap:0;padding-top:10px;padding-bottom:4px} .bar nav{gap:0 18px} .bar nav a.gh{display:none}}
+.bar nav a{color:var(--text-dim);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;border-bottom:2px solid transparent;border-top:2px solid transparent}
+.bar nav a:hover,.bar nav a.here{color:var(--text);border-bottom-color:var(--accent)}
 main{max-width:1080px;margin:0 auto;padding:0 24px 80px}
 h1,h2,h3{font-family:var(--mono);font-weight:700;margin:0;text-wrap:balance}
 h1{font-size:clamp(32px,5.2vw,46px);letter-spacing:.6px;line-height:1.1}
@@ -60,6 +60,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;vertical-align:top;padding:9px 12px;border:1px solid var(--line-faint)}
 th{font:700 13px var(--mono);color:var(--text-dim);background:var(--bg-d)}
 td:first-child{font-family:var(--mono);font-size:14px;color:var(--text);white-space:nowrap}
+@media (max-width:560px){td:first-child{white-space:normal} th,td{padding:8px 8px} table{font-size:14px}}
 td{color:#dfe4ff}
 footer{border-top:1px solid var(--line-faint);margin-top:72px;padding-top:20px;font-size:14px;color:var(--text-dim)}
 
@@ -94,7 +95,7 @@ ol.steps{margin:0;padding-left:22px} ol.steps li{margin-bottom:8px;max-width:34e
 </style></head><body>
 <header class="bar"><div>
 <a class="mark" href="./">LOWK <i>hands</i></a>
-<nav><a href="https://github.com/f0q/lowk-hands-chords/raw/main/site/HandChords.zip">Download</a><a href="play.html">Karaoke</a><a href="tutorial.html">Tutorial</a><a href="songs.html">Songbook</a><a href="https://github.com/f0q/lowk-hands-chords">GitHub</a></nav>
+<nav><a href="./#install">Download</a><a href="play.html">Karaoke</a><a href="tutorial.html">Tutorial</a><a href="songs.html">Songbook</a><a class="gh" href="https://github.com/f0q/lowk-hands-chords">GitHub</a></nav>
 </div></header>
 <main>
 <section class="open">
@@ -103,8 +104,8 @@ ol.steps{margin:0;padding-left:22px} ol.steps li{margin-bottom:8px;max-width:34e
 <p>Play chords in Ableton Live by holding up fingers in front of your camera. The left hand picks the chord and the right hand plays it.</p>
 </div>
 <div class="act">
-<div class="row"><a class="btn go" href="https://github.com/f0q/lowk-hands-chords/raw/main/site/HandChords.zip">Download Hand Chords</a><a class="btn" href="tutorial.html">Read the tutorial</a></div>
-<span class="small">Free Max for Live device for macOS and Windows.</span>
+<div class="row"><a class="btn go" href="https://github.com/f0q/lowk-hands-chords/raw/main/site/HandChords.zip">Download Hand Chords</a><a class="btn" href="play.html">Try karaoke in your browser</a></div>
+<span class="small">Free Max for Live device for Live 11 or 12 on macOS and Windows. A 9 MB zip. <a href="tutorial.html">Read the tutorial</a></span>
 </div>
 </section>
 
@@ -113,7 +114,7 @@ ol.steps{margin:0;padding-left:22px} ol.steps li{margin-bottom:8px;max-width:34e
 <div class="t"><span>Hand Chords</span><span>running in your browser</span></div>
 <iframe src="demo.html?demo" allow="camera" title="Hand Chords running in the browser. Drawn hands play C, G, A minor and F. Press Use my camera to play it yourself."></iframe>
 </div>
-<p class="cap"><span>Drawn hands are playing C, G, Am, F. Press <b>Sound on</b> to hear them, and pick a sound next to it.</span><span>Press <b>Use my camera</b> to play it yourself. The picture stays on your computer.</span></p>
+<p class="cap"><span>Drawn hands are playing C, G, Am, F. Press <b>Sound on</b> to hear them, and pick one of twelve sounds next to it.</span><span>Press <b>Use my camera</b> to play it yourself. The picture stays on your computer.</span></p>
 
 <div class="halves">
 <div class="half l">
@@ -126,24 +127,24 @@ ol.steps{margin:0;padding-left:22px} ol.steps li{margin-bottom:8px;max-width:34e
 <h2>Right hand plays it</h2>
 <p>Open fingers to sound the chord and choose its voicing. Close the hand for silence. Raise it to play louder.</p>
 <div class="grid"><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="ho" x="15" y="34" width="6.6" height="11"/><rect class="ho" x="23.2" y="34" width="6.6" height="11"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>Silence</b><span>fist</span></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hr" x="15" y="16" width="6.6" height="29"/><rect class="ho" x="23.2" y="34" width="6.6" height="11"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>Triad</b><span>1 finger</span></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hr" x="15" y="16" width="6.6" height="29"/><rect class="hr" x="23.2" y="12" width="6.6" height="33"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>1st inversion</b><span>2 fingers</span></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hr" x="15" y="16" width="6.6" height="29"/><rect class="hr" x="23.2" y="12" width="6.6" height="33"/><rect class="hr" x="31.4" y="15" width="6.6" height="30"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>7th chord</b><span>3 fingers</span></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g><rect class="ho" x="-3.3" y="-8" width="6.6" height="12" transform="translate(17,56) rotate(-58)"/><rect class="hr" x="15" y="16" width="6.6" height="29"/><rect class="hr" x="23.2" y="12" width="6.6" height="33"/><rect class="hr" x="31.4" y="15" width="6.6" height="30"/><rect class="hr" x="39.6" y="21" width="6.6" height="24"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>9th chord</b><span>4 fingers</span></div><div class="g"><svg class="hand" width="60" height="72" viewBox="0 0 60 72" aria-hidden="true"><g><rect class="hr" x="-3.3" y="-20" width="6.6" height="24" transform="translate(17,56) rotate(-58)"/><rect class="hr" x="15" y="16" width="6.6" height="29"/><rect class="ho" x="23.2" y="34" width="6.6" height="11"/><rect class="ho" x="31.4" y="34" width="6.6" height="11"/><rect class="ho" x="39.6" y="34" width="6.6" height="11"/><rect class="hp" x="13.5" y="39" width="34" height="27"/></g></svg><b>Bass note</b><span>add the thumb</span></div></div>
-<p class="small">Height sets velocity. Tilt can send brightness to instruments that listen for it.</p>
+<p class="small">Height sets velocity. Tilt can send brightness to instruments that listen for it. In Live, <b>Map height</b> and <b>Map tilt</b> let them move any knob you pick.</p>
 </div>
 </div>
 <hr class="rule">
 </section>
 
 <h2>What it does</h2>
-<dl class="spec"><div><dt>Output</dt><dd>MIDI notes on the track, like a keyboard would send. Put any instrument after the device and route it anywhere in Live.</dd></div><div><dt>Chords</dt><dd>The seven chords of the key and scale you choose, with a tilt of the left hand to borrow the major or minor version.</dd></div><div><dt>Voicings</dt><dd>Triad, first inversion, seventh or ninth, each with an optional bass note an octave down.</dd></div><div><dt>Loudness</dt><dd>The height of a hand sets velocity. Pick the right hand, the left, or a fixed level. CC 11 and CC 74 can be sent as well.</dd></div><div><dt>Views</dt><dd>The camera picture with your hands outlined, inside the device or in a window that stays on top of Live.</dd></div><div><dt>Response</dt><dd>A shape has to hold for 80 ms before it plays, so chords land about a tenth of a second after your hand. Good for pads and slow changes, not for tight rhythm.</dd></div><div><dt>Source</dt><dd>One web page and a small Max patch, free for non-commercial use. Read it and build your own gestures on it.</dd></div></dl>
+<dl class="spec"><div><dt>Output</dt><dd>MIDI notes on the track, like a keyboard would send. Put any instrument after the device and route it anywhere in Live.</dd></div><div><dt>Chords</dt><dd>The seven chords of the key and scale you choose, with a tilt of the left hand to borrow the major or minor version.</dd></div><div><dt>Voicings</dt><dd>Triad, first inversion, seventh or ninth, each with an optional bass note an octave down.</dd></div><div><dt>Loudness</dt><dd>The height of a hand sets velocity. Pick the right hand, the left, or a fixed level. CC 11 and CC 74 can be sent as well.</dd></div><div><dt>Knobs</dt><dd>Map tilt and Map height hand the right hand to any knob or slider in Live: a filter, a volume, a fader. That is how a held chord swells or opens up.</dd></div><div><dt>Views</dt><dd>The camera picture with your hands outlined, inside the device or in a window that stays on top of Live.</dd></div><div><dt>Response</dt><dd>A shape has to hold for 80 ms before it plays, so chords land about a tenth of a second after your hand. Good for pads and slow changes, not for tight rhythm.</dd></div><div><dt>Source</dt><dd>One web page and a small Max patch, free for non-commercial use. Read it and build your own gestures on it.</dd></div></dl>
 
 <div class="two">
 <div>
-<h2>Install</h2>
+<h2 id="install">Install</h2>
 <ol class="steps">
 <li>Download and unzip. Move the <b>HandChords</b> folder into your Ableton User Library.</li>
 <li>Drag <b>Hand Chords</b> onto a MIDI track and put an instrument after it.</li>
 <li>Press <b>Start</b>, or <b>Float</b> for a window that stays on top, and allow the camera.</li>
 </ol>
-<p class="dim" style="margin-top:12px">The <a href="tutorial.html">tutorial</a> has every gesture, a first exercise and fixes for common problems. The <a href="songs.html">songbook</a> has ten songs written out for both hands, each in a simple and a fuller version. PDF copies of both are in the download. To sing while you play, <a href="play.html">Karaoke</a> puts the words of six old songs and the hand shapes over your camera picture and follows your hands.</p>
+<p class="dim" style="margin-top:12px">The <a href="tutorial.html">tutorial</a> has every gesture, a first exercise and fixes for common problems. The <a href="songs.html">songbook</a> has ten songs written out for both hands, each in a simple and a fuller version. PDF copies of both are in the download. To sing while you play, <a href="play.html">Karaoke</a> puts the words and the hand shapes over your camera picture and follows your hands.</p>
 </div>
 <div>
 <h2>You need</h2>
