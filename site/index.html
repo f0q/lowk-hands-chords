@@ -87,6 +87,16 @@ dl.spec dt{font:700 14px var(--mono);color:var(--text)}
 dl.spec dd{margin:0;color:#dfe4ff;max-width:62ch}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:40px}
 ol.steps{margin:0;padding-left:22px} ol.steps li{margin-bottom:8px;max-width:34em}
+.news{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:end;margin-top:64px;padding:26px 0 8px;border-top:1px dashed var(--line-dim)}
+.news h2{margin:0 0 8px;color:var(--func)} .news p{margin:0}
+.news label{display:block;font:700 13px var(--mono);color:var(--text-dim);margin-bottom:6px}
+.news .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.news input{flex:1 1 220px;min-width:0;font:16px var(--mono);padding:10px 12px;color:var(--text);background:var(--inset);border:2px solid var(--line-dim);border-radius:0}
+.news input::placeholder{color:var(--line-dim)}
+.news input:focus-visible{outline:2px solid var(--func);outline-offset:2px;border-color:var(--line)}
+.news button{cursor:pointer;border-radius:0}
+.news .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0} .news .say{color:var(--func);font-weight:700}
+@media (max-width:820px){.news{grid-template-columns:1fr;gap:16px}}
 @media (max-width:820px){
   .open{grid-template-columns:1fr;gap:20px;padding-top:30px} .act{align-items:flex-start;text-align:left} .act .row{justify-content:flex-start}
   .halves,.two{grid-template-columns:1fr} .half.l{padding-right:0} .half.r{padding-left:0;border-left:0;border-top:1px dashed var(--line-dim)}
@@ -156,5 +166,20 @@ ol.steps{margin:0;padding-left:22px} ol.steps li{margin-bottom:8px;max-width:34e
 </table>
 </div>
 </div>
+<section class="news" id="news">
+<div><h2>News</h2><p>One short email when a new version is out. Nothing else.</p></div>
+<form action="subscribe.php" method="post">
+<label for="mail">Your email</label>
+<div class="row"><input id="mail" type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com"><button class="btn go" type="submit">Sign up</button></div>
+<input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<p class="small" id="newsmsg" role="status">Every email has a link to unsubscribe.</p>
+</form>
+<script>
+(() => { const m = { ok:'You are on the list. Thank you.', bad:'That address does not look right. Please check it.',
+  busy:'Too many tries from here. Please try again in an hour.', down:'Sign-up is not working right now. Please try again later.' }
+  [new URLSearchParams(location.search).get('news')];
+  if (m){ const p = document.getElementById('newsmsg'); p.textContent = m; p.className = 'small say'; } })();
+</script>
+</section>
 <footer>Free for non-commercial use under the PolyForm Noncommercial 1.0.0 license. Hand tracking by MediaPipe runs on your computer, and the camera picture is not uploaded. Source and issues on <a href="https://github.com/f0q/lowk-hands-chords">GitHub</a>. A <a href="https://lowk.cc">LOWK</a> project.</footer>
 </main></body></html>
