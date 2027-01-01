@@ -93,7 +93,9 @@ python3 docs/make_release.py          # prints the PDFs with headless Chrome and
 
 ## Known issues
 
-- **One crash on Live 11.3.43 under Rosetta on Apple silicon (bundled Max 8.5.8, CEF 96)** with the first build, which created the browser view while the device loaded. The crash report shows a trap inside `cef_initialize`, called from `jweb` creation. It has not recurred since the view is created on Start, but the cause is not pinned down.
+- **Live can crash on Start or Float if a plugin with a WebKit window was opened first** (seen twice on Live 11.3.43 with its bundled Max 8.5.8 and CEF 96, both times with the Lowk synth plugin). WebKit registers a memory zone, "WebKit Malloc", that has no `malloc` function. When Max's browser starts for the first time (`cef_initialize`, called from `jweb` creation), it checks every memory zone in Live and aborts on that one. This comes from the crash reports and the browser's code; it has not been reproduced on purpose in Live.
+  - **Workaround:** after opening Live, press Start or Float in Hand Chords first, then open the plugin's window. If the plugin's window has already been open, even if it is closed now, save and restart Live before pressing Start.
+  - The patch cannot prevent this, because it cannot change Live's memory zones.
 - Loading the page depends on Max finding `handchords.html` next to the device: first by search path, then by asking Max for the device's folder. `test/HandChords-Windows-test.zip` is a Windows test kit with a one-page checklist.
 - Offline use: the MediaPipe library and model ship in `device/vendor/`, and the page tries them before the internet. Whether Max's built-in browser may read them from disk is not confirmed. The fps line says `offline` when everything came from disk.
 - Finger detection thresholds, especially the thumb, are first guesses and need tuning on real hands.
