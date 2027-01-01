@@ -5,3 +5,9 @@ HANDOFF.md
 site/_wrap.html
 CLAUDE.md
 install.sh
+# dropped karaoke lens: kept on disk, not in git
+snap/karaoke/
+snap/lens/HandChordsKaraoke/
+snap/lens/HandChordsKaraoke-*
+# Lens Studio font picker leftovers
+snap/lens/HandChords/.font_tmp/

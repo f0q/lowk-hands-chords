@@ -678,11 +678,53 @@ PLAY_SONGS = [
         "[3:6]Greensleeves was my [7:3]heart of [5:3]gold,",
         "and [1:3]who but my [5!:3]lady [1:6]Greensleeves.",
     ]),
+    ("happy-birthday", "Happy Birthday to You", "Patty and Mildred Hill, 1893", "C", "Major", 80, 3, "Easy", [
+        "Happy [1:3]birthday to [5:3]you,",
+        "happy [5:3]birthday to [1:3]you,",
+        "happy [1:3]birthday, dear [4:3]friend,",
+        "happy [1:2]birthday [5:1]to [1:3]you!",
+    ]),
+    ("jingle-bells", "Jingle Bells", "James Lord Pierpont, 1857", "C", "Major", 84, 4, "Easy", [
+        "[1:4]Jingle bells, jingle bells,",
+        "[1:4]jingle all the way,",
+        "[4:2]oh what fun it [1:2]is to ride",
+        "in a [2:2]one-horse open [5:2]sleigh, hey!",
+        "",
+        "[1:4]Jingle bells, jingle bells,",
+        "[1:4]jingle all the way,",
+        "[4:2]oh what fun it [1:2]is to ride",
+        "in a [5:2]one-horse open [1:2]sleigh.",
+    ]),
+    ("twinkle-twinkle", "Twinkle Twinkle Little Star", "Words by Jane Taylor, 1806", "C", "Major", 84, 4, "Easy", [
+        "[1:4]Twinkle, twinkle, [4:2]little [1:2]star,",
+        "[4:2]how I [1:2]wonder [5:2]what you [1:2]are.",
+        "[1:2]Up a-[4:2]bove the [1:2]world so [5:2]high,",
+        "[1:2]like a [4:2]diamond [1:2]in the [5:2]sky.",
+        "[1:4]Twinkle, twinkle, [4:2]little [1:2]star,",
+        "[4:2]how I [1:2]wonder [5:2]what you [1:2]are.",
+    ]),
+    # Only the opening printed by Robert W. Gordon in Adventure magazine in 1925. Later versions
+    # (Ashley 1933, Lomax 1937, the Animals 1964) have other words: do not mix them in.
+    ("house-of-the-rising-sun", "House of the Rising Sun", "Traditional, words as printed in 1925", "A", "Minor", 84, 3, "Uses the tilt", [
+        "There [1:3]is a [3:3]house in [4!:3]New Or-[6:3]leans,",
+        "it's [1:3]called the [3:3]Rising [5!:6]Sun.",
+        "It's [1:3]been the [3:3]ruin of [4!:3]many a poor [6:3]girl,",
+        "great [1:3]God, and [5!:3]I for [1:6]one.",
+        "",
+        "There [1:3]is a [3:3]house in [4!:3]New Or-[6:3]leans,",
+        "it's [1:3]called the [3:3]Rising [5!:6]Sun.",
+        "It's [1:3]been the [3:3]ruin of [4!:3]many a poor [6:3]girl,",
+        "great [1:3]God, and [5!:3]I for [1:6]one.",
+    ]),
 ]
 # The songbook's songs can be played along to as chords only: the simple loop, one chord a bar,
 # sixteen bars. Play-along tempo in beats a minute, four beats to the bar.
 BOOK_BPM = {"Let It Be": 72, "Stand by Me": 118, "No Woman, No Cry": 78, "With or Without You": 110, "Zombie": 84,
             "Perfect": 64, "Riptide": 102, "Knockin' on Heaven's Door": 70, "Don't Stop Believin'": 118, "Counting Stars": 122}
+# More chords-only loops that are not in the songbook: title, artist, key, scale, part, bpm, beats a chord, degrees.
+PLAY_LOOPS = [
+    ("Somebody That I Used to Know", "Gotye", "D", "Minor", "Verse and chorus", 129, 2, [1, 7] * 8 + [1, 7, 6, 7] * 4),
+]
 PLAY_TAG = re.compile(r"\[(\d)(!?):(\d+)\]")
 def slug(s): return re.sub(r"[^a-z0-9]+", "-", s.lower().replace("'", "")).strip("-")
 def play_line(s, key, scale):
@@ -699,11 +741,12 @@ def play_songs():
         out.append({"slug": sl, "title": t, "by": by, "key": NOTE.index(k), "keyName": k, "scale": sc.lower(), "scaleName": sc,
                     "bpm": bpm, "count": cnt, "level": level, "chords": False, "artist": "",
                     "lines": [play_line(l, k, sc) for l in lines if l]})
-    for t, artist, k, sc, _note, part, simple, _fuller, _what in SONGS:
-        loop = simple * (16 // len(simple))
+    loops = [(t, artist, k, sc, part, BOOK_BPM[t], 4, simple * (16 // len(simple)))
+             for t, artist, k, sc, _note, part, simple, _fuller, _what in SONGS]
+    for t, artist, k, sc, part, bpm, beats, loop in loops + PLAY_LOOPS:
         out.append({"slug": slug(t), "title": t, "by": f"{artist}. {part}, chords only", "key": NOTE.index(k), "keyName": k,
-                    "scale": sc.lower(), "scaleName": sc, "bpm": BOOK_BPM[t], "count": 4, "level": "", "chords": True, "artist": artist,
-                    "lines": [[{"t": LEFT[d - 1][4], "d": d, "f": False, "b": 4, "n": chord(k, sc, d)[0]} for d in loop[i:i + 4]]
+                    "scale": sc.lower(), "scaleName": sc, "bpm": bpm, "count": 4, "level": "", "chords": True, "artist": artist,
+                    "lines": [[{"t": LEFT[d - 1][4], "d": d, "f": False, "b": beats, "n": chord(k, sc, d)[0]} for d in loop[i:i + 4]]
                               for i in range(0, len(loop), 4)]})
     for s in out:
         seen = []
@@ -1087,7 +1130,7 @@ def play():
                 f'<span>{s["artist"] + " · " if s["chords"] else ""}{s["keyName"]} {s["scaleName"].lower()} · {s["bpm"]} bpm · {s["used"]}</span><em>{s["level"]}</em></a>')
     lib = ('<h2>With words</h2>' + "".join(row(s) for s in songs if not s["chords"]) +
            '<h2>Chords only</h2>' + "".join(row(s) for s in songs if s["chords"]) +
-           '<p>The chords-only songs are written out bar by bar in the <a href="songs.html">songbook</a>.</p>')
+           '<p>Most chords-only songs are written out bar by bar in the <a href="songs.html">songbook</a>.</p>')
     title = "Hand Chords karaoke: words and hand shapes over your camera"
     desc = "Sing and play with Hand Chords in your browser. The words and the hand shapes are shown over your camera picture and move on when you play the right chord."
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -1099,7 +1142,7 @@ def play():
 {BAR('play')}
 {defs}
 <main>
-<div class="head"><h1>Karaoke</h1><p>Sing six old songs, or play along to ten newer ones, with the chords in your hands.</p></div>
+<div class="head"><h1>Karaoke</h1><p>Sing ten old songs, or play along to eleven newer ones, with the chords in your hands.</p></div>
 <div class="pl">
 <section aria-label="Stage">
 <div class="fit">
@@ -1168,14 +1211,15 @@ p{{font-size:31px;line-height:1.3;color:#dfe4ff;max-width:25em;margin:22px 0 0}}
 <div class="rowz"><div class="l">{lc}</div><div class="r">{rc}</div></div>
 </body></html>"""
 
-os.makedirs(f"{ROOT}/site", exist_ok=True)
-open(f"{ROOT}/site/index.html", "w").write(SITE)
-open(f"{ROOT}/site/tutorial.html", "w").write(tutorial(IMG_WEB))
-open(f"{ROOT}/docs/tutorial.print.html", "w").write(tutorial(IMG_PRINT))
-open(f"{ROOT}/site/songs.html", "w").write(songbook(False))
-open(f"{ROOT}/docs/songbook.print.html", "w").write(songbook(True))
-open(f"{ROOT}/site/play.html", "w").write(play())
-open(f"{ROOT}/site/favicon.svg", "w").write(FAVICON)
-open(f"{ROOT}/docs/social.print.html", "w").write(social())
-shutil.copyfile(f"{ROOT}/device/handchords.html", f"{ROOT}/site/demo.html")
-print("ok")
+if __name__ == "__main__":
+    os.makedirs(f"{ROOT}/site", exist_ok=True)
+    open(f"{ROOT}/site/index.html", "w").write(SITE)
+    open(f"{ROOT}/site/tutorial.html", "w").write(tutorial(IMG_WEB))
+    open(f"{ROOT}/docs/tutorial.print.html", "w").write(tutorial(IMG_PRINT))
+    open(f"{ROOT}/site/songs.html", "w").write(songbook(False))
+    open(f"{ROOT}/docs/songbook.print.html", "w").write(songbook(True))
+    open(f"{ROOT}/site/play.html", "w").write(play())
+    open(f"{ROOT}/site/favicon.svg", "w").write(FAVICON)
+    open(f"{ROOT}/docs/social.print.html", "w").write(social())
+    shutil.copyfile(f"{ROOT}/device/handchords.html", f"{ROOT}/site/demo.html")
+    print("ok")

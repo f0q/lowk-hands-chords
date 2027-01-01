@@ -1,0 +1,92 @@
+- !<AssetImportMetadata/9efe7264-4993-4e29-92d0-e92950590c8c>
+  ImportedAssetIds:
+    JavaScriptAsset: !<reference> c4839a08-0edb-48f4-ad56-82b0afe4ce57
+  ImporterName: JavaScriptAssetImporter
+  PrimaryAsset: !<reference> c4839a08-0edb-48f4-ad56-82b0afe4ce57
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    JavaScriptAsset: !<own> 9b47df80-6da0-4c3b-a272-fa2c5cb0eed2
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<ScriptAssetData/9b47df80-6da0-4c3b-a272-fa2c5cb0eed2>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 1b578b0d-79eb-4463-af66-4cb1ca8193f5
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    audioOut: false
+    camera: false
+    chordText: false
+    cleanButton: false
+    debugJoints: false
+    degreeTexts: false
+    detailText: false
+    drawHands: false
+    guideText: false
+    handA: false
+    handB: false
+    handMesh: false
+    helpButton: false
+    helpText: false
+    hintText: false
+    key: false
+    keyButton: false
+    leftMaterial: false
+    octave: false
+    rightMaterial: false
+    scale: false
+    sound: false
+    soundText: false
+    tapChangesSound: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - handA: !<reference.ObjectTracking3D> 00000000-0000-0000-0000-000000000000
+      handB: !<reference.ObjectTracking3D> 00000000-0000-0000-0000-000000000000
+      camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      audioOut: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      chordText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      detailText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      degreeTexts: !<reference.Text[]>
+        []
+      soundText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      hintText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      guideText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      helpButton: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      helpText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      cleanButton: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      keyButton: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      drawHands: true
+      handMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      leftMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      rightMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      key: 0
+      scale: major
+      octave: 0
+      sound: 0
+      tapChangesSound: true
+      debugJoints: false
+  ScriptTypes:
+    -
+      {}
