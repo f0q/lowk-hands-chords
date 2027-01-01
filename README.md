@@ -18,7 +18,7 @@ The pictures use drawn hands. In Live you see your camera, mirrored.
 
 [![The karaoke page: the words and chords of Greensleeves and the hand shapes laid over the picture](docs/img/play.png)](https://hchords.lowk.cc/play.html)
 
-[Karaoke](https://hchords.lowk.cc/play.html) runs the instrument in the browser and lays the words, the chords and the hand shapes of six public-domain songs over the picture. It has a song library with a link for each song (`play.html?song=<slug>`). The ten songs of the songbook are there too, as chords-only loops. Drawn hands can play the song for you, or you turn on your camera (and off again) and the words move on when your hands play the right chord. It runs full screen too.
+[Karaoke](https://hchords.lowk.cc/play.html) runs the instrument in the browser and lays the words, the chords and the hand shapes of ten public-domain songs over the picture. It has a song library with a link for each song (`play.html?song=<slug>`). The ten songs of the songbook are there too, as chords-only loops, plus one that is not in the songbook. Drawn hands can play the song for you, or you turn on your camera (and off again) and the words move on when your hands play the right chord. It runs full screen too.
 
 ## Requirements
 

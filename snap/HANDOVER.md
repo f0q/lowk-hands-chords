@@ -6,7 +6,7 @@ For the agent (or person) who assembles the Lens. Read `snap/README.md` first; i
 
 - Repo: `/Users/jams/myprojects/Handchords`, branch `snap-lens` (local only, not pushed; `main` and the live site are untouched). Everything for the lens is in `snap/`.
 - `snap/HandChords.js` is complete as a script. `node snap/test.js` passes: chords and finger patterns match `device/handchords.html`, timing and synth are checked.
-- Nothing has run in Lens Studio or Snapchat. No Lens project (`.esproj`) exists yet. Lens Studio was not installed on this Mac on 2026-12-30.
+- The Lens project is `snap/lens/HandChords/HandChords.esproj` (Lens Studio 5.26). It runs in the Lens Studio preview: the joint check passes and the joint names match `JOINTS`. It has not run on a phone or in Snapchat yet.
 
 ## What to do
 
